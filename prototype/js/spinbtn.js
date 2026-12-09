@@ -2,9 +2,9 @@
 // The clips are on a flat grey (116) plate, which is keyed out here; falls back to the still button art if the clips can't play.
 (function (global) {
   const btn = document.getElementById('spin'); if (!btn) return;
-  const SZ = 280, gk = (WBV.on || (WB && WB.lite === 2)) ? null : WB.glKey(256, 256); // GPU key on non-Safari browsers
-  const cv = gk ? gk.cv : document.createElement('canvas'); if (!gk) cv.width = cv.height = SZ; cv.id = 'spinvid';
-  const cx = gk ? null : cv.getContext('2d', { willReadFrequently: true });
+  const SZ = 280; let gk = (WB && WB.lite === 2) ? null : WB.glKey(256, 256), cv = null, cx = null; // GPU key; the CPU key takes over if the GPU gives empty frames
+  const useCPU = () => { const c = document.createElement('canvas'); c.width = c.height = SZ; c.id = 'spinvid'; if (cv && cv.parentNode) cv.replaceWith(c); cv = c; cx = c.getContext('2d', { willReadFrequently: true }); gk = null; };
+  if (gk) { cv = gk.cv; cv.id = 'spinvid'; } else useCPU();
   const mk = (src, loop) => { const v = document.createElement('video'); WBV.set(v, src); v.muted = true; v.defaultMuted = true; v.setAttribute('muted', ''); v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.loop = loop; v.preload = 'auto'; v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;z-index:-1;pointer-events:none'; document.body.appendChild(v); return v; };
   const idle = mk('assets/art/ui/spin-idle.mp4?v=2', true), press = mk('assets/art/ui/spin-press.mp4?v=2', false);
   idle.playbackRate = 5; press.playbackRate = 5; // faster than the source clips
@@ -20,7 +20,7 @@
     requestAnimationFrame(frame);
     if (!ok || document.hidden || !btn.offsetParent) return;
     const el = cur; if (el.readyState < 2 || (el === lastEl && el.currentTime === lastT)) return; lastEl = el; lastT = el.currentTime;
-    if (gk) { if (gk.draw(el, 1, 0)) return; ok = false; document.body.classList.remove('spinvid'); cv.remove(); return; }
+    if (gk) { if (gk.draw(el, 1, 0)) return; useCPU(); }
     cx.drawImage(el, 0, 0, SZ, SZ); const img = cx.getImageData(0, 0, SZ, SZ), d = img.data;
     for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2], m = Math.max(Math.abs(r - 116), Math.abs(g - 116), Math.abs(b - 116));
       if (m < 16) { d[i + 3] = 0; continue; }

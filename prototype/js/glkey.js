@@ -27,7 +27,7 @@ void main(){vec4 c=texture2D(t,uv);float r=c.r,g=c.g,b=c.b,a=1.;
         if (k.lost || gl.isContextLost()) { k.lost = true; return false; }
         try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.uniform1i(uMode, mode | 0); gl.uniform1f(uMask, maskX || 0); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
           // one-time sanity check: some phone GPUs upload video frames as empty textures; if the keyed frame is fully clear, give up so the caller uses the CPU key
-          if (!k.ok && src.currentTime > .3 && src.readyState >= 2) { if (++k.n > 3) { const px = new Uint8Array(4); let hit = 0; for (let y = 1; y < 8 && !hit; y++) for (let x = 1; x < 8 && !hit; x++) { gl.readPixels(Math.round(w * x / 8), Math.round(h * y / 8), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (px[3] > 0) hit = 1; } if (!hit) { k.lost = true; return false; } k.ok = true; } }
+          if (!k.ok && src.currentTime > .3 && src.readyState >= 2) { if (++k.n > 3) { const px = new Uint8Array(4); let hit = 0; for (let y = 1; y < 8 && !hit; y++) for (let x = 1; x < 8 && !hit; x++) { gl.readPixels(Math.round(w * x / 8), Math.round(h * y / 8), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (px[3] > 0 && px[0] + px[1] + px[2] > 30) hit = 1; /* clear or all-black frames = broken upload */ } if (!hit) { k.lost = true; return false; } k.ok = true; } }
           return true; } catch (e) { k.lost = true; return false; } } };
       cv.addEventListener('webglcontextlost', e => { e.preventDefault(); k.lost = true; });
       return k;

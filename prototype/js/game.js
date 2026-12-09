@@ -203,7 +203,7 @@
         // video host: the host clip plays; our multiplier chip rides on the paper in the clip (path measured per frame), then falls onto the amount
         chip.style.display = 'flex'; WB.sfx.whoosh && WB.sfx.whoosh(); S.plate.glow = 1; tween(S.plate, { glow: 0 }, 400);
         let last = [CX, CY - 70], tk = 0, sm = null;
-        await new Promise(res => { const tick = () => { const p = WB.host.paper([132, 120]); if (p.done) { if (p.x !== undefined) last = [p.x, p.y]; return res(); }
+        const pt0 = performance.now(); await new Promise(res => { const tick = () => { const p = WB.host.paper([132, 120]); if (p.done || performance.now() - pt0 > 7000) { /* 7 s cap: a stalled clip can't hold the card on screen */ if (p.x !== undefined) last = [p.x, p.y]; return res(); }
           // low-pass the measured hand path so the card glides with her hand instead of stepping with every video frame
           if (!sm) sm = [p.x, p.y, p.s]; else { sm[0] += (p.x - sm[0]) * .38; sm[1] += (p.y - sm[1]) * .38; sm[2] += (p.s - sm[2]) * .38; } last = [sm[0], sm[1]];
           chip.style.opacity = p.hide ? '0' : '1'; chip.style.transform = `translate(-50%,-50%) translate(${(sm[0] - CX).toFixed(1)}px,${(sm[1] - CY).toFixed(1)}px) scale(${sm[2].toFixed(2)})`; { const cut = (175 - (sm[0] - 43 * sm[2])) / sm[2]; chip.style.clipPath = cut > 0 ? `inset(0 0 0 ${cut.toFixed(1)}px)` : 'none'; } if (!(tk++ % 3)) burst(sm[0], sm[1], '#ffb347', 1); requestAnimationFrame(tick); }; tick(); });
@@ -314,6 +314,7 @@
     if (S.busy) { S.stopReq = true; return; }
     if (S.balance < bet() && !S.force) { toast('Insufficient balance'); S.auto = 0; hud(); return; }
     const cost = (S.force && S.force.buy) ? r2(bet() * WB.cfg.featureBuy.costX) : bet();
+    { const wp = $('winpop'), ch = $('multchip'); wp.getAnimations().forEach(a => a.cancel()); wp.style.opacity = 0; wp.classList.remove('boost'); ch.getAnimations().forEach(a => a.cancel()); ch.style.display = 'none'; } // clear any win text left from the last spin
     S.busy = true; S.balance = r2(S.balance - cost); S.runWin = 0; S.spinNo++; WB.betSuck(); resumeTicker(); WB.host && WB.host.talk('spin', .22); hud();
     const opts = {}, fo = S.force; if (fo) { opts.forceGrid = fo.grid && fo.grid(); if (fo.retrig) opts.forceRetrig = fo.retrig(); S.force = null; }
     const round = fo && fo.round ? fo.round() : WB.playRound(WB.cfg, WB.rng, opts); S.lastRound = round; const b = bet();

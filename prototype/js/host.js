@@ -274,7 +274,7 @@
     if (n > H.nextAmb) { H.nextAmb = n + 8000 + Math.random() * 9000; if (H.idleOk() && (!H.bubble || n - H.bt0 > H.bdur)) H.talk('amb'); }
     if (H.idleOk() && n - H.last > 14000) { H.last = n; H.say('Pindutin ang SPIN!', 1800); }
     if (el.readyState >= 2 && (el !== V.lastEl || el.currentTime !== V.lastT)) { V.lastEl = el; V.lastT = el.currentTime;
-      if (V.gk === undefined) V.gk = (WBV.on || WB.lite === 2) ? null : WB.glKey(384, 512); // GPU key everywhere except Safari/iOS, which keeps the CPU path that already works there
+      if (V.gk === undefined) V.gk = WB.lite === 2 ? null : WB.glKey(384, 512); // GPU key everywhere (iPhone too); glKey checks its first frames and the CPU key below takes over if the GPU gives empty frames
       if (V.gk && !V.gk.lost && V.gk.draw(el, 0, V.cur === 'spin' ? .087 : 0)) V.gpu = true;
       else try { const c = V.cx; c.drawImage(el, 0, 0, 384, 512); const img = c.getImageData(0, 0, 384, 512), d = img.data;
         for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2], m = r > b ? r : b, gd = g - m; if (gd > 62) d[i + 3] = 0; else if (gd > 24) d[i + 3] = (62 - gd) / 38 * 255; if (gd > 0) d[i + 1] = m + (gd < 6 ? gd : 6); }

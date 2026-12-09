@@ -81,18 +81,21 @@
     (document.getElementById('stage') || document.body).appendChild(root);
     pcv = root.querySelector('.parts'); fcx = pcv.getContext('2d'); bcx = root.querySelector('.back').getContext('2d'); pcx = fcx;
     hcv = root.querySelector('.host'); hcx = hcv.getContext('2d', { willReadFrequently: !!WBV.on });
-    for (const t of TIER) clips[t.clip] = mkVid(t.clip);
+    // iPhone/Safari decode only a few videos at once: there one player is shared by all three tiers and its source is swapped per tier (blobs are already in memory)
+    for (const t of TIER) clips[t.clip] = (WBV.on && t !== TIER[0]) ? mkStill(t.clip) : mkVid(t.clip);
+    if (WBV.on) clips[TIER[0].clip]._cur = TIER[0].clip;
   }
   function mkVid(name) {
     const v = document.createElement('video'); v.muted = true; v.setAttribute('muted', ''); v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.loop = true; v.preload = 'auto'; /* the next tier's clip is already loaded when the current one ends */
-    v.onerror = () => { if (!v.src || (v.error && v.error.code === 1)) return; if (!v._rt) { v._rt = 1; WBV.set(v, 'assets/win/' + name + '.mp4'); return; } v.dataset.bad = 1; }; // one retry before the still image
+    v.onerror = () => { if (!v.src || (v.error && v.error.code === 1)) return; if (!v._rt) { v._rt = 1; WBV.set(v, 'assets/win/' + (v._cur || name) + '.mp4'); return; } v.dataset.bad = 1; }; // one retry before the still image
     v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1'; document.body.appendChild(v); // attached, so iOS keeps decoding frames
     WBV.set(v, 'assets/win/' + name + '.mp4');
-    const im = new Image(); im.src = 'assets/win/' + name + '.png'; v._still = im; // fallback still until the loop exists
+    const im = new Image(); im.src = 'assets/win/' + name + '.png'; v._still = v._still0 = im; // fallback still until the loop exists
     return v;
   }
+  function mkStill(name) { WBV.get('assets/win/' + name + '.mp4'); const im = new Image(); im.src = 'assets/win/' + name + '.png'; return { _still: im }; }
   let vid = null;
-  function setClip(i) { const v = clips[TIER[i].clip]; hcv.classList.remove('pop'); void hcv.offsetWidth; hcv.classList.add('pop'); if (vid && vid !== v) vid.pause(); vid = v; try { v.currentTime = 0; } catch (e) {} v.playbackRate = WB._fxRate || 1; const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+  function setClip(i) { let v = clips[TIER[i].clip]; if (WBV.on) { const sh = clips[TIER[0].clip], nm = TIER[i].clip; if (sh._cur !== nm) { sh._cur = nm; sh._still = v === sh ? sh._still0 : v._still; sh._drawn = -2; WBV.set(sh, 'assets/win/' + nm + '.mp4'); } v = sh; } hcv.classList.remove('pop'); void hcv.offsetWidth; hcv.classList.add('pop'); if (vid && vid !== v) vid.pause(); vid = v; try { v.currentTime = 0; } catch (e) {} v.playbackRate = WB._fxRate || 1; const p = v.play(); if (p && p.catch) p.catch(() => {}); }
 
   // ---- particles: peso bills, coins, confetti, firework sparks ----
   function emit(kind, n, sp) {
@@ -168,7 +171,7 @@
     if (useVid && vid.seeking) return; // keep the last frame while the loop wraps (no blink)
     const src = useVid ? vid : vid._still; if (!useVid && !(src && src.complete && src.naturalWidth)) return;
     if (!useVid && vid._drawn === tier) return; // still image: key once
-    if (useVid && wGK === undefined) wGK = (WBV.on || (WB && WB.lite === 2)) ? null : WB.glKey(W2, H2);
+    if (useVid && wGK === undefined) wGK = (WB && WB.lite === 2) ? null : WB.glKey(W2, H2);
     if (useVid && wGK && !wGK.lost && wGK.draw(src, TIER[tier].k === 'm' ? 3 : 2, 0)) { hcx.clearRect(0, 0, W2, H2); hcx.drawImage(wGK.cv, 0, 0, W2, H2); vid._drawn = -1; return; } // GPU key
     hcx.clearRect(0, 0, W2, H2); hcx.drawImage(src, 0, 0, W2, H2);
     const img = hcx.getImageData(0, 0, W2, H2), d = img.data, mag = TIER[tier].k === 'm';
