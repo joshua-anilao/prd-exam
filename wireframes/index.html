@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pinas-Scatter! · Wireframe kit</title><link rel="stylesheet" href="wf.css"></head><body>
+<header class="bar"><h1>Pinas-Scatter! · Interactive wireframes (grey-box)</h1><a href="README.md">How to edit</a></header>
+<div class="index">
+<p class="note">Click a screen to open it. On a screen, every box with a blue corner mark is clickable and follows the real button. Edit <code>data/screens.js</code> to change anything.</p>
+<h2 id="flowtop">Flow boards</h2><p class="note">Boards are scaled to fit your window. Click a board to see it at full size (scroll sideways), click again to fit.</p><div id="boards" style="overflow:auto"></div>
+<h2>All screens</h2><div id="cards"></div></div>
+<script src="data/screens.js"></script><script src="data/boards.js"></script><script src="wf.js"></script><script>WF.renderIndex();WF.renderBoards(document.getElementById('boards'))</script><script id="fitboards">(function(){
+var full={};
+function fit(){var c=document.getElementById('boards');if(!c)return;var cw=c.clientWidth-4;
+document.querySelectorAll('#boards .board').forEach(function(b){var w=b.offsetWidth;if(!w)return;var s=full[b.id]?1:Math.min(1,cw/w);b.style.zoom=s;b.style.cursor=s<1?'zoom-in':(full[b.id]?'zoom-out':'default');});}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#boards .board');if(!b)return;full[b.id]=!full[b.id];fit();b.scrollIntoView({block:'start'});});
+window.addEventListener('resize',fit);window.addEventListener('load',fit);setTimeout(fit,300);setTimeout(fit,1500);
+})();</script></body></html>
