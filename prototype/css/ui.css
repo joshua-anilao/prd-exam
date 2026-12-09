@@ -1,0 +1,536 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;background:#07030f;color:#fff;font-family:system-ui,Segoe UI,Roboto,sans-serif;overflow:hidden}
+#wrap{position:fixed;inset:0}
+#stage{position:absolute;left:50%;top:50%;width:512px;height:906px;transform-origin:center;background:#14081f;overflow:hidden}
+#cv{position:absolute;left:0;top:0;width:512px;height:906px}
+button{font-family:inherit;color:#fff;border:0;cursor:pointer;position:relative;overflow:hidden}
+/* press shine (reference: button shine when pressed) */
+button::after{content:"";position:absolute;top:-20%;left:-60%;width:40%;height:140%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.7),transparent);transform:skewX(-20deg);opacity:0}
+button.shine::after{animation:shine .5s ease-out}
+@keyframes shine{0%{left:-60%;opacity:1}100%{left:130%;opacity:1}}
+button:active{filter:brightness(1.35)}
+.ico{background:rgba(20,8,31,.55);color:#e8d9b0}
+/* banner */
+#banner{position:absolute;left:0;top:651px;width:410px;height:54px;box-sizing:border-box;background:linear-gradient(#8a4a22,#5c2c12 50%,#3b1b0b);border-top:3px solid #d9a441;border-bottom:3px solid #2a1206;box-shadow:0 4px 10px #0008;overflow:hidden;transition:background .25s}
+#banner::before,#banner::after{content:"";position:absolute;top:5px;width:20px;height:38px;background:linear-gradient(#e6b24a,#9a6a1c);border-radius:6px;z-index:2}
+#banner::before{left:6px}#banner::after{right:6px}
+#banner.hot{background:linear-gradient(#e0382c,#a8160f 60%,#7a0e0a);border-top-color:#ffd34d}
+#btxt{position:absolute;left:44px;right:44px;top:0;bottom:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;letter-spacing:.3px;color:#ffd24a;text-shadow:0 2px 0 #2a0d03,0 0 10px #ff9a2a;white-space:nowrap;padding-top:0}
+#btxt .mqi{display:block;animation:mq 6.5s linear infinite}
+#btxt.hotx{font-size:26px;color:#fff3b0;text-shadow:0 3px 0 #6a0d07,0 0 16px #ffb02a}
+#btxt small{font-size:11px;display:block;line-height:10px;margin-bottom:-1px}
+@keyframes mq{0%{transform:translateX(110%)}16%{transform:translateX(0)}82%{transform:translateX(0)}100%{transform:translateX(-110%)}}
+/* status bar */
+#statusbar{position:absolute;left:0;top:705px;width:512px;height:40px;display:flex;align-items:center;background:linear-gradient(#2a0f1e,#170812);border-top:1px solid #5a2a2a;border-bottom:1px solid #000}
+#statusbar .sm{width:34px;height:34px;border-radius:50%;margin:0 6px;font-size:20px}
+#statusbar .sv{flex:0 0 150px;text-align:center;color:#59ff8a;font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
+#mid{flex:1;text-align:center;position:relative;height:40px;display:flex;align-items:center;justify-content:center}
+#logo{font-weight:900;font-size:15px;border:2px solid #cfc8bd;border-radius:8px;padding:2px 8px;color:#cfc8bd;background:#33343a}
+#midwin{display:none;flex-direction:column;line-height:14px;font-weight:800;color:#59ff8a;font-size:18px}#midwin i{font-size:10px;font-style:normal;color:#ccc}
+#mid.win #logo{display:none}#mid.win #midwin{display:flex}
+/* control panel */
+#panel{position:absolute;left:0;top:746px;width:512px;height:160px;background:linear-gradient(#7a3d1a,#4a210d 70%,#2a1206);border-top:3px solid #c88a38}
+#panel::before{content:"";position:absolute;left:14px;right:14px;top:14px;bottom:30px;border-radius:60px;background:linear-gradient(#5c2c12,#3a1a0a);box-shadow:inset 0 2px 8px #0009,0 0 0 3px #9a6a28}
+.rnd{position:absolute;top:50px;width:54px;height:54px;border-radius:50%;font-size:28px;font-weight:700;background:rgba(10,4,16,.6);color:#f1e6c8}
+#turbo{left:30px}#bm{left:115px}#bp{left:343px}#auto{left:428px}
+#turbo.on{background:#e8b020;color:#2a1206;box-shadow:0 0 14px #ffc83d}
+#spin{position:absolute;left:196px;top:22px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ff6f9a,#d3174f 70%);border:5px solid #f6c453;box-shadow:0 0 22px #ff4d8d99,inset 0 -6px 14px #7a0a2a;font-size:56px;color:#ffe9a8}
+#spinglyph{display:inline-block}
+#spin.go #spinglyph{animation:rot .7s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
+#spin.dim{filter:saturate(.4) brightness(.93)}
+#autostop{position:absolute;left:206px;top:34px;width:100px;height:100px;border-radius:12px;background:linear-gradient(#1fb7b0,#0e7f7d);border:4px solid #8ff3ea;font-size:54px;display:none}
+.dis{opacity:.35;pointer-events:none}
+#panel.auto #spin{display:none}#panel.auto #autostop{display:block}
+#fsbar{position:absolute;left:30px;top:760px;width:452px;height:92px;border-radius:16px;background:linear-gradient(#3a5a50,#203a33);border:4px solid #b9873a;display:none;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#ffe9b0;text-shadow:0 2px 0 #000}
+#fsbar b{font-size:50px;color:#ffb0b8;margin-left:12px}
+body.fs #fsbar{display:flex}body.fs #panel>*{visibility:hidden}
+#toast{position:absolute;left:50%;top:486px;transform:translateX(-50%);background:rgba(10,10,14,.85);padding:10px 18px;border-radius:12px;font-size:17px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:9}
+#toast.on{opacity:1}
+/* sheets */
+#shade{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;z-index:5}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#26272b;border-radius:18px 18px 0 0;z-index:6;transform:translateY(105%);visibility:hidden;transition:transform .28s ease-out,visibility 0s .28s;padding-bottom:50px}
+.sheet.open{transform:translateY(0);visibility:visible;transition-delay:0s}
+.sheet #x{}
+.sh-h{height:60px;display:flex;align-items:center;justify-content:center;font-size:20px;position:relative}
+.x{position:absolute;right:14px;top:14px;width:34px;height:34px;background:none;font-size:22px}
+.cols{display:flex;color:#8a8d93;font-size:13px;padding:6px 14px;border-bottom:1px solid #3a3b40}.cols span{flex:1;text-align:center}.cols span:last-child{color:#ffb020}
+#pick{display:flex;height:200px;padding:0 14px;position:relative}
+.pcol{flex:1;overflow-y:auto;text-align:center;scrollbar-width:none}.pcol::-webkit-scrollbar{display:none}
+.pcol div{height:42px;line-height:42px;color:#6f7177;font-size:18px;cursor:pointer}.pcol div.sel{color:#fff;font-weight:700}
+.pfix div{color:#fff}#pamt div{color:#59ff8a}
+.sh-b{display:flex;gap:10px;padding:12px 14px}
+.gbtn{flex:1;height:46px;border-radius:23px;background:linear-gradient(#43e08a,#1fae5e);font-size:18px;font-weight:700;color:#fff}.gbtn.dark{background:#2d3a33;border:1px solid #43e08a;color:#8affb7}.gbtn.pink{background:linear-gradient(#ff8fb4,#e0407a);width:240px;flex:none}
+.sh-c{padding:14px;color:#ccc;font-size:14px}
+#autochips{display:flex;gap:8px;padding:0 14px}#autochips button{flex:1;height:42px;border-radius:21px;background:#33353a;color:#9aa;font-size:16px}#autochips button.sel{background:#1f6b45;color:#8affb7}
+/* menu */
+#menu{position:absolute;inset:0;display:none;z-index:7;background:rgba(0,0,0,.55)}
+#mhome{position:absolute;left:0;right:0;bottom:70px;height:260px;background:#26272b}
+#avatar{position:absolute;left:50%;top:-38px;transform:translateX(-50%);width:76px;height:76px;border-radius:50%;background:#3a3b40;display:flex;align-items:center;justify-content:center;font-size:40px;color:#8a8d93;border:3px solid #26272b}
+#wallet{position:absolute;left:0;right:0;top:120px;text-align:center;color:#59ff8a;font-size:18px}#wallet b{display:block;font-size:26px;margin-top:6px}
+#mnav{position:absolute;left:0;right:0;bottom:0;height:70px;background:#1d1e22;display:flex}
+#mnav button{flex:1;background:none;font-size:12px;color:#aaa}#mnav i{display:block;font-style:normal;font-size:22px;margin-bottom:2px}#mnav button.on{color:#59ff8a}
+#page{position:absolute;left:0;right:0;top:0;bottom:70px;background:#26272b;display:none;z-index:2;flex-direction:column}
+#pagehead{height:60px;display:flex;align-items:center;justify-content:center;position:relative;font-size:20px;border-bottom:1px solid #3a3b40;flex:none}
+#pback{position:absolute;left:10px;top:10px;width:40px;height:40px;background:none;font-size:30px}
+#pbody{flex:1;overflow-y:auto;padding:14px 18px;font-size:14px;line-height:1.5;color:#d6d8dc}
+#pbody h4{color:#fff;margin:14px 0 4px;font-size:16px}
+.prow{display:flex;align-items:center;gap:12px;margin:10px 0}.prow canvas{width:64px;height:64px;flex:none}.prow .v{display:grid;grid-template-columns:auto auto;gap:0 14px;color:#59ff8a;font-weight:700}.prow .v span{color:#ccc;font-weight:400}
+.tabs{display:flex;border-bottom:1px solid #3a3b40;margin:-14px -18px 8px}.tabs div{flex:1;text-align:center;padding:12px;color:#8a8d93}.tabs .on{color:#59ff8a;border-bottom:2px solid #59ff8a}
+.hrow{display:grid;grid-template-columns:70px 1fr 80px 90px 14px;gap:6px;padding:10px 0;border-bottom:1px solid #34353a;font-size:12px;align-items:center;cursor:pointer}.hrow .p{text-align:right}.neg{color:#f55}.pos{color:#59ff8a}
+.hfoot{position:sticky;bottom:-14px;background:#1d1e22;padding:10px;margin:0 -18px -14px;display:flex;justify-content:space-between;font-size:13px}
+.det{text-align:center}.det canvas{width:360px;height:auto;margin:10px 0;border:2px solid #5a2a2a;border-radius:6px}
+/* modal + splash */
+#modal{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(5,2,14,.78);z-index:10;text-align:center;padding:20px}
+#modal h1{font-size:50px;margin:0;color:#ffc83d;text-shadow:0 0 20px #ff4d8d;animation:pop .5s}
+#modal h2{font-size:60px;margin:8px 0;font-variant-numeric:tabular-nums}#modal p{margin:4px 0 14px;opacity:.85}
+@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+#splash{position:absolute;inset:0;z-index:20;background:radial-gradient(circle at 50% 30%,#5b2aa8,#14081f 70%);display:flex;flex-direction:column;align-items:center;justify-content:center}
+#sp-title{font-size:78px;font-weight:900;line-height:.95;text-align:center;color:#ffc83d;text-shadow:0 4px 0 #7a0e3a,0 0 24px #ff4d8d;margin-bottom:6px}
+#sp-sub{font-size:13px;opacity:.7;margin-bottom:150px}
+#sp-load{width:380px;text-align:center}#sp-bar{height:18px;border-radius:9px;background:#201030;border:2px solid #000;overflow:hidden}#sp-fill{height:100%;width:0;background:linear-gradient(#ff7aa8,#e0245e)}#sp-txt{margin-top:8px;font-size:14px}
+#sp-go{display:none;margin-top:4px}
+#dbgbtn{position:absolute;left:6px;top:6px;z-index:30;background:#0008;border:1px solid #666;color:#ccc;border-radius:6px;font-size:11px;padding:3px 6px}
+#dbg{position:absolute;left:0;top:0;bottom:0;width:380px;background:#0b0618f2;z-index:29;overflow:auto;padding:36px 10px 10px;font-size:12px;display:none;border-right:2px solid #5b2aa8}
+#dbg h3{margin:10px 0 4px;color:#ffc83d;font-size:13px}
+#dbg input,#dbg select{background:#1b1030;color:#fff;border:1px solid #5b2aa8;border-radius:4px;padding:3px;width:70px}
+#dbg .b{background:#3b1670;border:1px solid #8a3df0;color:#fff;border-radius:5px;padding:5px 8px;margin:2px;font-size:12px}
+#dbg pre{white-space:pre-wrap;background:#000;padding:6px;border-radius:4px;max-height:220px;overflow:auto}
+
+.pay{margin:-14px -18px;padding:14px 10px 30px}
+.pay-t{text-align:center;font-size:19px;font-weight:600;margin-bottom:10px}
+.pcell{display:flex;align-items:center;gap:14px}.pcell canvas{width:92px;height:92px;flex:none}
+.pscat{display:flex;justify-content:center;margin:6px 0 4px}.pscat .pcell{gap:14px}
+.pv em{font-style:normal;color:#59ff8a;font-size:16px;line-height:1.3}
+.pv div{display:flex;gap:18px;color:#cfd1d6;font-size:16px;line-height:23px}.pv div b{color:#59ff8a;font-weight:600}.pv div span{width:14px}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;row-gap:14px;column-gap:4px;margin-top:6px}
+.pways{background:#1f2024;border-radius:6px;margin:20px 6px 0;padding:14px;font-size:13px;line-height:1.45;color:#d6d8dc}
+.pw-h{text-align:center;color:#ffb020;font-weight:700;margin-bottom:8px;font-size:15px}
+.pw-pair{display:flex;align-items:center;justify-content:center;gap:6px;margin:6px 0 10px}.pw-pair .ok{color:#ffc83d;font-style:normal;font-size:22px}.pw-pair .no{color:#aaa;font-style:normal;font-size:22px}
+.pways ul{margin:6px 0;padding-left:18px}.pways li{margin:6px 0}.pways li::marker{color:#ffb020}
+.pw-ex{text-align:center;color:#ffb020;margin:8px 0}.pw-ex b{color:#ffc83d}
+.pw-total{display:flex;align-items:center;gap:12px;justify-content:center;margin:10px 0}.pw-total .q{width:46px;height:46px;border-radius:50%;background:#ffc83d;color:#2a1206;font-size:30px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.pw-total .tv div{display:flex;gap:14px;color:#cfd1d6;line-height:18px}.pw-total .tv b{color:#59ff8a}.pw-total .tw{color:#ccc;font-size:12px}.pw-total .tw b{color:#ffb020;font-size:15px}
+
+.rules{margin:-14px -18px;padding:6px 14px 30px 20px;color:#a9acb3}
+.rt{text-align:center;color:#fff;font-size:19px;font-weight:600;padding:10px 0 14px}
+.rl{margin:0 0 6px;padding-left:22px;font-size:17px;line-height:21px}.rl li{margin:0 0 20px;padding-left:6px}.rl li::marker{color:#8a8d93}
+.rh{color:#fff;font-size:17px;font-weight:600;margin:6px 0 14px;padding-top:6px;border-top:1px solid #3a3b40}
+.rc{display:flex;gap:14px;margin-bottom:4px}.rc>i{flex:none;width:34px;height:34px;border-radius:8px;background:#3a3b40;color:#e8e8ea;font-style:normal;font-size:19px;display:flex;align-items:center;justify-content:center}
+.rc b{color:#fff;font-size:16px}.rc .rl{padding-left:20px;margin-top:6px}.rp{font-size:15px;line-height:20px}
+#pbody{scrollbar-width:thin;scrollbar-color:#6a6c72 transparent}
+
+.psec{border-top:1px solid #3a3b40;margin:20px 22px 0;padding-top:16px}.psec h3{text-align:center;font-size:18px;font-weight:600;color:#fff;margin:0 0 14px}
+.pimg{display:block;margin:0 auto 14px;width:100%;height:auto}.rl.sm{font-size:14.5px;line-height:19px;color:#a9acb3}.rl.sm li{margin-bottom:14px}.psec .pw-pair{margin:12px 0}
+.pw-ex{text-align:center;color:#59ff8a;margin:12px 0;font-size:14px;line-height:19px}.pw-ex b{color:#59ff8a}
+.pays{}.psec .pw-total .tw{color:#59ff8a;text-align:center}.psec .pw-total .tw b{color:#59ff8a}
+
+#betsheet{bottom:0;height:534px;padding:0;background:#2a2b30;border-radius:26px 26px 0 0}
+#betsheet .sh-h{height:74px;font-size:22px}
+#betsheet .cols{border:0;padding:6px 0 0;color:#6f7178;font-size:15px}#betsheet .cols span{width:25%;flex:none}#betsheet .cols span.on{color:#6de68b}
+#pick{position:relative;height:270px;margin-top:6px}
+#band{position:absolute;left:8px;right:8px;top:108px;height:54px;border-radius:27px;background:#383a41;z-index:0}
+#band i{position:absolute;top:0;height:54px;line-height:54px;transform:translateX(-50%);font-style:normal;color:#8a8d93;font-size:18px}
+.wheel{position:absolute;top:0;height:270px;width:25%;overflow-y:auto;scroll-snap-type:y mandatory;text-align:center;scrollbar-width:none;z-index:1;padding:108px 0;
+ -webkit-mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent);mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent)}
+.wheel::-webkit-scrollbar{display:none}#wsize{left:0}#wlevel{left:25%}#wbase{left:50%}#wamt{left:75%}
+.wheel div{height:54px;line-height:54px;scroll-snap-align:center;font-size:19px;color:#a3a5ac;cursor:pointer}.wheel div.sel{color:#fff;font-size:23px}
+#wamt div{color:#5ad97f}#wamt div.sel{color:#6de68b}.wheel.fixed{overflow:hidden;pointer-events:none;padding:0}#wbase div{position:absolute;top:108px;width:100%;color:#fff;font-size:23px}
+#wamt{overflow:hidden;pointer-events:none}
+#betsheet .sh-b{padding:14px 14px 0}.gbtn.dark{flex:0 0 146px;background:transparent;border:2px solid #6de68b;color:#6de68b;height:52px;border-radius:26px}.gbtn.lite{height:52px;border-radius:26px;background:#6de68b;color:#fff;font-size:20px}
+
+#shade{background:rgba(0,0,0,.35)}
+#wamt{padding:108px 0 !important}
+.wheel{touch-action:pan-y;overscroll-behavior:contain;cursor:grab}
+
+#btxt .mqi{position:absolute;top:0;bottom:0;display:flex;align-items:center;white-space:nowrap;animation:none!important;padding-top:0}
+#btxt{display:block}#btxt.hotx{display:flex}
+#betsheet.moving .gbtn.lite{background:#2c6a45;color:#8fb89e}#betsheet.moving .gbtn.dark{opacity:.45}#betsheet.moving .sh-b button{pointer-events:none}
+#statusbar{transition:top .28s ease-out}
+#wamt{overflow-y:auto!important;pointer-events:auto!important}
+
+/* free-spins counter panel (replaces the controls, reference style) */
+#fsbar{left:24px;width:464px;top:765px;height:92px;background:linear-gradient(#2f4a41,#1c2f29);border:5px solid #b98a3c;border-radius:14px;justify-content:space-between;padding:0 28px;box-shadow:inset 0 0 18px #000a,0 0 0 3px #3b1d0c}
+#fsbar .fl{font-size:25px;line-height:27px;text-align:left;color:#f6e4b8;letter-spacing:1px;font-weight:800;text-shadow:0 2px 0 #000}
+#fsbar b{font-size:68px;line-height:80px;margin:0;color:#ffd7c8;text-shadow:0 3px 0 #7a1a0a,0 0 14px #ff7a4a}
+/* in-grid badge */
+#inbadge.show{display:flex;animation:bpop .45s ease-out}#inbadge.hide{display:flex;animation:bout .35s ease-in forwards}
+@keyframes bpop{0%{transform:scale(.2);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}@keyframes bout{to{transform:scale(.6);opacity:0}}
+/* full screens */
+#screen{position:absolute;inset:0;z-index:15;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden}
+#screen.fsin{background:radial-gradient(circle at 50% 28%,#ffa0d6,#b8309e 55%,#3a0f5a)}#screen.win{background:radial-gradient(circle,#ffb347,#e0501c 50%,#3a0a0a 100%)}#screen.tot{background:linear-gradient(#f06aa8,#8a1f62 60%,#4a0f3a)}
+.confetti{position:absolute;inset:0;pointer-events:none}.confetti i{position:absolute;top:-24px;width:9px;height:15px;animation:fall linear infinite}@keyframes fall{to{transform:translateY(960px) rotate(560deg)}}
+.streamers{position:absolute;left:0;right:0;bottom:0;height:200px;pointer-events:none}.streamers i{position:absolute;bottom:0;width:14px;border-radius:7px 7px 0 0;opacity:.85}
+.rays{position:absolute;left:50%;top:50%;width:1600px;height:1600px;margin:-800px 0 0 -800px;background:repeating-conic-gradient(rgba(255,240,150,.26) 0 8deg,transparent 8deg 24deg);animation:spinr 24s linear infinite;pointer-events:none}@keyframes spinr{to{transform:rotate(360deg)}}
+#screen .emb{width:130px;height:130px;border-radius:50%;background:radial-gradient(#fff3b0,#e8a020);color:#7a1a0a;font-size:80px;line-height:130px;margin-bottom:6px;box-shadow:0 0 40px #fff6;animation:bpop .6s}
+#screen .big{font-size:170px;font-weight:900;line-height:160px;color:#ffe3a0;text-shadow:0 6px 0 #a02a10,0 0 30px #ff8a3a;animation:bpop .6s .1s both}
+#screen .ttl{font-size:50px;font-weight:900;line-height:54px;color:#69ff9a;-webkit-text-stroke:3px #0d4a2a;margin:6px 0 20px;letter-spacing:1px}
+#screen p{font-size:18px;line-height:24px;color:#ffe6f4;font-weight:700;margin:0 30px 36px;text-shadow:0 2px 0 #5a1040}
+.wbadge{position:relative;width:400px;padding:34px 20px 26px;border-radius:40px;background:radial-gradient(#ff6a2a,#b81e0e 80%);border:8px solid #f1b94a;box-shadow:0 0 60px #ff9a3acc,inset 0 0 40px #6a0a08;animation:bpop .6s}
+.wt{font-size:60px;font-weight:900;line-height:60px;color:#69ff9a;-webkit-text-stroke:3px #0d4a2a;letter-spacing:2px}.wt small{font-size:34px;-webkit-text-stroke:2px #0d4a2a}
+.wn,#screen .wn{font-size:82px;font-weight:900;color:#fff1c4;text-shadow:0 5px 0 #8a1a0a;-webkit-text-stroke:2px #7a1a0a;margin-top:10px;font-variant-numeric:tabular-nums}.wx{color:#ffd7a0;font-size:16px;margin-top:4px}
+.taphint{position:absolute;bottom:24px;color:#fff;opacity:.6;font-size:13px}
+#screen .sub{font-size:26px;font-weight:800;color:#ffe3a0;text-shadow:0 2px 0 #5a1040}#screen .ttl2{font-size:64px;font-weight:900;color:#69ff9a;-webkit-text-stroke:3px #0d4a2a;margin:4px 0}
+#screen.tot .gbtn{margin-top:60px}
+
+#screen.win.w0{background:radial-gradient(circle,#8a4fe0,#3b1a7a 55%,#150a2e 100%)}#screen.win.w1{background:radial-gradient(circle,#ffb347,#e0501c 50%,#3a0a0a 100%)}#screen.win.w2{background:radial-gradient(circle,#ffe27a,#e8801c 45%,#5a0a0a 100%)}
+#screen{transition:background .5s}#screen.fsin,#screen.win,#screen.tot{animation:sfade .33s ease-out}@keyframes sfade{from{opacity:0}to{opacity:1}}
+
+/* while reels run (or auto spin is on): menu, bet and bet-adjust buttons are dimmed and unclickable */
+body.running #bal,body.running #profile,body.running #betbtn,body.running #bet,body.running #bm,body.running #bp,body.running #auto,body.running #logo{opacity:.4;pointer-events:none;filter:saturate(.5)}
+
+#sympop{position:absolute;z-index:4;display:none;align-items:center;justify-content:space-between;box-sizing:border-box;padding:0 8px;border-radius:14px;background:linear-gradient(#1f6a4b,#124a34);border:3px solid #3b8f6a;box-shadow:0 6px 18px rgba(0,0,0,.55);color:#fff}
+#sympop.on{display:flex;animation:bpop .22s ease-out}
+#sympop canvas{width:92px;height:92px;flex:none}
+#sympop .pv div{display:flex;gap:18px;color:#ffd9a0;font-size:20px;line-height:30px;font-weight:700}#sympop .pv div b{color:#ffb84a}#sympop .pv div span{width:18px;text-align:right}
+#sympop .pt{font-size:18px;line-height:22px;font-weight:600;color:#eaffee}
+
+/* Bet Options has its own bottom bar; the home screen (status bar, panel) never moves */
+#bsbar{position:absolute;left:0;right:0;bottom:0;height:40px;display:flex;align-items:center;background:linear-gradient(#2a0f1e,#170812);border-top:1px solid #5a2a2a;border-radius:0}
+#bsbar .bi{font-style:normal;width:34px;height:34px;border-radius:50%;margin:0 6px;font-size:20px;display:flex;align-items:center;justify-content:center;background:rgba(20,8,31,.55);color:#e8d9b0}
+#bsbar .sv{flex:0 0 150px;text-align:center;color:#59ff8a;font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
+#bslogo{flex:1;text-align:center;font-weight:900;color:#e8d9b0;font-size:15px;letter-spacing:1px;margin:0 auto;max-width:44px;border:2px solid #b9a98a;border-radius:8px;background:rgba(255,255,255,.12);line-height:22px}
+
+/* Cash Wallet / menu open animation: shade fades in, wallet panel and nav slide up, avatar pops */
+#menu.anim{animation:mfade .25s ease-out}
+#menu.anim #mhome{animation:mrise .34s cubic-bezier(.2,.8,.25,1)}
+#menu.anim #mnav{animation:mrise .34s cubic-bezier(.2,.8,.25,1) .05s backwards}
+#menu.anim #avatar{animation:mpop .45s ease-out .12s backwards}
+#menu.anim #wallet b{animation:mfade .5s ease-out .2s backwards}
+@keyframes mfade{from{opacity:0}to{opacity:1}}
+@keyframes mrise{from{transform:translateY(120%)}to{transform:translateY(0)}}
+@keyframes mpop{0%{transform:translateX(-50%) scale(.2);opacity:0}70%{transform:translateX(-50%) scale(1.15)}100%{transform:translateX(-50%) scale(1);opacity:1}}
+
+#sympop .pv{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#sympop.ir canvas{order:2}#sympop.ir .pv{order:1}
+#sympop.il canvas{order:1}#sympop.il .pv{order:2}
+#sympop canvas{width:84px;height:84px;flex:none}
+#sympop .pv div{line-height:28px}
+
+/* step win: gold money at the centre of the board, multiplier chip flies in from the plate */
+#winpop{position:absolute;left:256px;top:429px;z-index:8;pointer-events:none;opacity:0;transform:translate(-50%,-50%);font-weight:900;font-size:104px;white-space:nowrap;letter-spacing:2px;color:#ffd24a;-webkit-text-stroke:6px #7a3b00;paint-order:stroke fill;text-shadow:0 4px 0 #9a5a08,0 0 22px rgba(255,190,40,.9),0 0 46px rgba(255,150,0,.6)}
+#winpop.boost{color:#fff2a8;text-shadow:0 4px 0 #b4730c,0 0 30px rgba(255,220,90,1),0 0 60px rgba(255,160,0,.8)}
+#multchip{position:absolute;left:256px;top:429px;z-index:9;display:none;pointer-events:none;align-items:center;justify-content:center;width:88px;height:64px;border-radius:3px;background:repeating-linear-gradient(0deg,rgba(120,80,30,.07) 0 1px,transparent 1px 9px),linear-gradient(135deg,#fffaf0,#f3e4bd);border:2px solid #d9c394;color:#d3150a;font-family:'Segoe Print','Bradley Hand','Comic Sans MS',system-ui,sans-serif;font-style:italic;font-weight:900;font-size:40px;text-shadow:1px 1px 0 rgba(255,255,255,.7);box-shadow:0 5px 12px rgba(0,0,0,.55),0 0 16px rgba(255,220,120,.55);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%);transform:translate(-50%,-50%)}
+#multchip::before{content:'';position:absolute;top:-6px;left:50%;width:30px;height:12px;margin-left:-15px;background:rgba(255,230,120,.75);transform:rotate(-4deg)}
+
+/* banner receives the win: glow while the amount flies in, light sweep when it lands */
+#banner.target{box-shadow:0 0 22px 6px rgba(255,200,70,.75),0 4px 10px #0008}
+#bshine{position:absolute;top:0;bottom:0;left:0;width:100%;background:radial-gradient(ellipse 50% 90% at 50% 50%,rgba(255,250,200,.95),rgba(255,205,80,.55) 45%,rgba(255,180,40,0) 75%);transform:scaleX(0);transform-origin:50% 50%;pointer-events:none;opacity:0;z-index:3}
+#bshine.go{animation:bsweep .7s ease-out}
+@keyframes bsweep{0%{transform:scaleX(.05);opacity:1}70%{opacity:.9}100%{transform:scaleX(1.15);opacity:0}}
+#btxt.pop{animation:btxpop .55s cubic-bezier(.3,1.6,.5,1)}
+@keyframes btxpop{0%{transform:scale(1)}35%{transform:scale(1.45)}70%{transform:scale(.92)}100%{transform:scale(1)}}
+
+/* Buy Free Spins (feature buy): button top-right, confirm sheet */
+#buybtn{position:absolute;right:6px;top:651px;z-index:4;width:90px;height:54px;box-sizing:border-box;padding:6px 2px 4px;border-radius:12px;border:3px solid #ffe08a;background:linear-gradient(#ff9a2a,#c1531a);color:#fff;font-weight:900;text-align:center;box-shadow:0 4px 0 #6d2a0c,0 0 14px rgba(255,170,60,.7);cursor:pointer;line-height:1.05}
+#buybtn b{display:block;font-size:16px;line-height:18px;text-shadow:0 2px 0 #7a2a08}#buybtn span{display:block;font-size:11px;letter-spacing:.5px}
+#buybtn:active{transform:translateY(3px);box-shadow:0 1px 0 #6d2a0c}
+body.running #buybtn,body.fs #buybtn,#buybtn.off{opacity:.4;pointer-events:none;filter:saturate(.4)}
+
+/* Buy Bonus dialog (centred): bet and quantity steppers, price, total price, Buy & Play */
+#buysheet{bottom:auto;top:50%;left:34px;right:34px;height:auto;padding:0 0 22px;background:#26272b;border:3px solid #4a4b52;border-radius:10px;transform:translateY(-50%) scale(.85);opacity:0;transition:transform .22s cubic-bezier(.2,1.4,.4,1),opacity .18s,visibility 0s .22s}
+#buysheet.open{transform:translateY(-50%) scale(1);opacity:1;transition-delay:0s}
+#buysheet .sh-h{background:linear-gradient(#34353b,#222328);color:#ffcf5a;font-weight:900;font-size:24px;height:56px;border-radius:7px 7px 0 0}
+#bnotice{margin:6px 8px 0;padding:8px 14px;background:rgba(120,90,10,.45);border:1px solid #8a6a1a;color:#ffd24a;text-align:center;font-size:14px;line-height:18px}
+#bicon{width:84px;height:84px;margin:14px auto 12px;border-radius:10px;border:3px solid #ffe08a;background:linear-gradient(#d83a22,#8a1208);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 0 14px rgba(255,160,40,.6)}
+#bicon span{font-size:38px;color:#ffd24a;line-height:38px;text-shadow:0 2px 0 #5a1004}#bicon em{font-style:normal;font-size:10px;font-weight:900;color:#fff;margin-top:2px}
+.brow{display:flex;align-items:center;gap:6px;margin:8px 16px;color:#e6e6ea;font-size:19px}
+.brow label{flex:0 0 118px;text-align:right;padding-right:8px;font-size:18px;white-space:nowrap}
+.brow button{flex:0 0 34px;height:34px;border-radius:5px;border:2px solid #8a6a1a;background:linear-gradient(#d9b24a,#9a7420);color:#3a2a06;font-weight:900;font-size:22px;line-height:1}
+.brow button:active{filter:brightness(1.15)}
+.brow .bval{flex:1;height:34px;line-height:34px;text-align:center;background:#1a1b1f;color:#fff;border-radius:4px}
+.brow .bval.wide{margin-right:40px}
+#buyok{display:block;margin:16px auto 0;width:210px;height:48px;border-radius:8px;border:3px solid #b6f08a;background:linear-gradient(#58c63a,#2a8a18);color:#fff;font-size:22px;font-weight:900;text-shadow:0 2px 0 #145a0a;box-shadow:0 4px 0 #14500a}
+#buyok.off{filter:saturate(.3) brightness(.7);pointer-events:none}
+
+#winners{position:absolute;left:62px;right:96px;top:5px;height:28px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:17px;background:linear-gradient(90deg,rgba(20,8,30,0) 0,rgba(20,8,30,.82) 12%,rgba(20,8,30,.82) 88%,rgba(20,8,30,0) 100%);font-size:12px;font-weight:700;color:#f2eadf;white-space:nowrap;z-index:8;opacity:0;pointer-events:none;transform:translateY(-14px)}
+#winners .wnm{color:#5ff0ee}#winners b{color:#ffc83d;font-size:14px}#winners i{color:#ffc83d;font-style:normal;font-weight:900;margin-left:-4px}
+#winners.in{animation:wnin .45s ease-out forwards}#winners.out{animation:wnout .4s ease-in forwards}
+@keyframes wnin{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}@keyframes wnout{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-14px)}}
+
+/* ---- generated art pass (js/art.js adds body.art) ---- */
+body.art #panel{background:none;border-top:none}
+body.art #panel::before{display:none}
+body.art #statusbar{background:linear-gradient(rgba(20,8,40,.0),rgba(20,8,40,.55));border:none}
+body.art .rnd,body.art #spin{border:none;box-shadow:none;background-color:transparent;background-repeat:no-repeat;background-position:center;background-size:contain;font-size:0;color:transparent;overflow:visible}
+body.art .rnd span,body.art #spinglyph{display:none}
+body.art .rnd{width:60px;height:60px;top:47px}
+body.art #turbo{background-image:url(../assets/art/ui/turbo.png);left:28px}body.art #turbo:active{background-image:url(../assets/art/ui/turbo_p.png)}
+body.art #bm{background-image:url(../assets/art/ui/minus.png);left:113px}body.art #bm:active{background-image:url(../assets/art/ui/minus_p.png)}
+body.art #bp{background-image:url(../assets/art/ui/plus.png);left:341px}body.art #bp:active{background-image:url(../assets/art/ui/plus_p.png)}
+body.art #auto{background-image:url(../assets/art/ui/auto.png);left:426px}body.art #auto:active{background-image:url(../assets/art/ui/auto_p.png)}
+body.art #turbo.on{filter:drop-shadow(0 0 8px #ffc83d) brightness(1.25)}
+body.art #spin{background-image:url(../assets/art/ui/spin.png);width:124px;height:124px;left:194px;top:18px}
+body.art #spin:active{background-image:url(../assets/art/ui/spin_p.png)}
+body.art #spin.go{animation:rot .9s linear infinite}
+/* art pass: banner + status row */
+body.art #banner{background:linear-gradient(#2a1a5a,#3a2270);border:none;box-shadow:none;overflow:hidden;border-radius:10px}
+body.art #banner::before{display:block;content:"";position:absolute;inset:0;left:0;right:0;top:0;width:auto;height:auto;background:none;border-radius:0;border:14px solid transparent;border-image:url(../assets/art/ui/fsbar.png) 14 20 fill / 14px 20px / 0 round;z-index:1;pointer-events:none}
+body.art #banner::after{display:none}
+body.art #banner.hot{background:linear-gradient(#e0382c,#a8160f 60%,#7a0e0a)}
+body.art #btxt{z-index:2}
+body.art #btxt{left:22px;right:22px}
+body.art #statusbar{height:44px;top:706px;border:none;background:none}
+body.art #statusbar .sv{flex:0 0 176px;height:34px;line-height:34px;font-size:18px;background:no-repeat center/100% 100%;position:relative;z-index:1}
+body.art #statusbar #bal{background-image:url(../assets/art/ui/balpill.png);margin-left:6px;padding-left:26px}
+body.art #statusbar #bet{background-image:url(../assets/art/ui/betpill.png);margin-right:6px;padding-right:26px}
+body.art #profile,body.art #betbtn{position:absolute;top:7px;width:30px;height:30px;margin:0;background:none;font-size:0;color:transparent;z-index:3}
+body.art #profile{left:12px}body.art #betbtn{right:12px}
+body.art #logo{width:48px;height:48px;border:none;padding:0;background:url(../assets/art/ui/ge.png) center/contain no-repeat;color:transparent;font-size:0;filter:drop-shadow(0 2px 4px #0008)}
+body.art #midwin{font-size:16px;text-shadow:0 2px 4px #000}
+body.art #statusbar .sv{color:#ff8f70;font-weight:800;font-size:21px;letter-spacing:.2px;text-shadow:0 1px 0 rgba(60,10,30,.6);font-family:"Nunito","Quicksand","Trebuchet MS",system-ui,sans-serif}
+body.art #bal{padding-left:30px}body.art #bet{padding-right:30px}
+body.art #midwin{color:#ff8f70}
+body.art #bet{padding-right:46px}body.art #bal{padding-left:34px}
+#gamelogo{position:absolute;right:4px;top:3px;width:70px;z-index:4;pointer-events:none;filter:drop-shadow(0 2px 5px rgba(0,0,0,.55));display:none}
+body.art #gamelogo{display:block}
+/* pills: 9-slice so the icons never stretch (source art is 30px tall) */
+body.art #statusbar .sv{height:30px;line-height:28px;background:none;padding:0;border-style:solid;border-color:transparent;border-width:0}
+body.art #statusbar #bal{border-width:0 16px 0 38px;border-image:url(../assets/art/ui/balpill.png) 0 16 0 38 fill / 0 16px 0 38px / 0 stretch;flex:0 0 176px;padding:0}
+body.art #statusbar #bet{border-width:0 38px 0 16px;border-image:url(../assets/art/ui/betpill.png) 0 38 0 16 fill / 0 38px 0 16px / 0 stretch;flex:0 0 176px;padding:0}
+/* sizes matched to Josh's reference screenshot */
+body.art .rnd{width:54px;height:54px;top:52px}
+body.art #turbo{left:30px}body.art #bm{left:118px}body.art #bp{left:340px}body.art #auto{left:426px}
+body.art #spin{width:112px;height:112px;left:200px;top:28px}
+body.art #logo{width:54px;height:54px}
+body.art #btxt.hotx span{display:inline-flex;align-items:baseline;gap:8px;text-align:center}
+body.art #btxt.hotx small{display:inline;font-size:13px;line-height:1;margin:0;letter-spacing:.5px}
+body.art #banner.hot::after{display:block;content:"";position:absolute;inset:8px;left:8px;right:8px;top:8px;width:auto;height:auto;background:linear-gradient(rgba(255,70,50,.5),rgba(150,10,10,.55));border-radius:6px;z-index:1;pointer-events:none}
+/* ---- layout matched to Josh's reference (full-width bar, edge-to-edge pills) ---- */
+body.art #banner{left:0;top:644px;width:512px;height:50px;border-radius:0;background:linear-gradient(#2a1a5a,#3a2270)}
+body.art #banner::before{border-width:15px 20px;border-image:url(../assets/art/ui/fsbar.png) 14 20 fill / 15px 20px / 0 round}
+body.art #btxt{left:24px;right:24px;font-size:22px;background:linear-gradient(#fff0e0,#ff9a86);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;filter:drop-shadow(0 2px 0 rgba(90,20,40,.8))}
+body.art #btxt.hotx{color:transparent}
+body.art #statusbar{top:698px;height:44px}
+body.art #statusbar .sv{height:36px;line-height:34px}
+body.art #statusbar #bal{border-width:0 19px 0 46px;border-image:url(../assets/art/ui/balpill.png) 0 16 0 38 fill / 0 19px 0 46px / 0 stretch;flex:0 0 200px;margin-left:2px}
+body.art #statusbar #bet{border-width:0 46px 0 19px;border-image:url(../assets/art/ui/betpill.png) 0 38 0 16 fill / 0 46px 0 19px / 0 stretch;flex:0 0 200px;margin-right:2px}
+body.art #profile,body.art #betbtn{top:6px;width:34px;height:34px}
+body.art #profile{left:8px}body.art #betbtn{right:8px}
+body.art #logo{width:58px;height:58px;position:relative;top:6px}
+body.art #buybtn{left:10px;right:auto;top:752px;width:112px;height:30px;padding:0 6px;border-radius:15px;border-width:2px;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:0 3px 0 #6d2a0c}
+body.art #buybtn b{display:inline;font-size:13px;line-height:1}
+body.art #buybtn{left:auto;right:6px;top:74px;width:104px;height:30px}
+body.art #btxt,body.art #btxt.hotx{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#ffd9c4;-webkit-text-fill-color:#ffd9c4;filter:none;text-shadow:0 2px 0 rgba(90,20,40,.85),0 0 10px rgba(255,150,120,.6)}
+body.art #statusbar #bal{border:none;border-image:none;background:url(../assets/art/ui/balpill-wide.png) center/100% 100% no-repeat;padding:0 0 0 38px;flex:0 0 200px;height:36px;line-height:34px}
+body.art #statusbar #bet{border:none;border-image:none;background:url(../assets/art/ui/betpill-wide.png) center/100% 100% no-repeat;padding:0 38px 0 0;flex:0 0 200px;height:36px;line-height:34px}
+body.art #gamelogo{display:none}
+body.art #panel button::after,body.art #spin::after,body.art .rnd::after{display:none!important;animation:none!important}
+body.art #panel button:active{filter:brightness(.92)}
+/* aligned to Josh's guide: bar 626-680, pills 682-722 */
+body.art #banner{top:626px;height:54px}
+body.art #statusbar{top:682px}
+/* font + size unified (Montserrat ExtraBold like the reference FREE SPINS bar) */
+@font-face{font-family:"WBMont";src:url(../assets/fonts/montserrat-latin-800-normal.woff2) format("woff2");font-weight:800;font-display:swap}
+body.art #btxt,body.art #btxt small,body.art #btxt.hotx,body.art #statusbar .sv,body.art #midwin,body.art #midwin i,body.art #midwin b{font-family:"WBMont","Montserrat","Nunito","Trebuchet MS",system-ui,sans-serif!important;font-weight:800!important;font-size:19px!important;letter-spacing:.3px}
+body.art #btxt.hotx small{margin:0}
+body.art #midwin{font-size:19px}
+/* turbo: disabled icon when off, enabled (lit) icon when on */
+body.art #turbo{background-image:url(../assets/art/ui/turbo_p.png)}
+body.art #turbo:active{background-image:url(../assets/art/ui/turbo.png)}
+body.art #turbo.on{background-image:url(../assets/art/ui/turbo.png);background-color:transparent;box-shadow:none;filter:none}
+/* Buy Bonus: generated bayong icon (BUY BONUS text is baked into the art) */
+body.art #buybtn{left:auto;right:4px;top:62px;width:96px;height:auto;aspect-ratio:1/1;padding:0;border:0;border-radius:0;background:url(../assets/art/ui/buybonus.png?v=1796819671) center/contain no-repeat;box-shadow:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45));font-size:0;color:transparent;transition:transform .08s}
+body.art #buybtn b{display:none}
+body.art #buybtn:active{transform:scale(.93);box-shadow:none}
+body.art.running #buybtn,body.art.fs #buybtn,body.art #buybtn.off{opacity:.4;pointer-events:none;filter:saturate(.4)}
+body.art #midwin{display:none!important}
+@keyframes betpop{0%{transform:scale(1)}40%{transform:scale(1.22)}100%{transform:scale(1)}}
+#statusbar #bet .bt{display:inline-block}
+#statusbar #bet .bt.betpop{animation:betpop .26s ease-out}
+body.art #logo,#logo{display:none!important}
+body.art #buybtn{right:14px;top:730px;width:66px}
+
+/* flash-card multiplier chip: same look as the wheel segments (blue; gold in free spins), white bold number */
+#multchip{width:86px;height:60px;border-radius:13px;clip-path:none;background:linear-gradient(160deg,#7aa0f5 0%,#5a63d6 55%,#4a3fb0 100%);border:3px solid #fff3d6;color:#fff;font-family:"WBMont","Montserrat",system-ui,sans-serif;font-style:normal;font-weight:800;font-size:34px;letter-spacing:.5px;text-shadow:0 2px 0 rgba(28,24,110,.85),0 0 6px rgba(28,24,110,.7);box-shadow:0 5px 12px rgba(0,0,0,.5),0 0 14px rgba(255,235,170,.55),inset 0 2px 0 rgba(255,255,255,.35)}
+#multchip.fsc{background:linear-gradient(160deg,#ffd45a 0%,#ff9d1f 55%,#e0640f 100%);text-shadow:0 2px 0 rgba(120,40,0,.9),0 0 6px rgba(120,40,0,.7)}
+#multchip::before{display:none!important}
+/* free spins left: generated marquee panel with the count drawn in the blue badge */
+body.art #fsbar{left:36px;top:752px;width:440px;height:131px;padding:0;border:0;border-radius:0;box-shadow:none;background:url(../assets/art/ui/fsleft.png) center/100% 100% no-repeat;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
+body.art #fsbar .fl{display:none}
+body.art #fsbar b{position:absolute;left:78.8%;top:47%;transform:translate(-50%,-50%);margin:0;font-family:"WBMont","Montserrat",system-ui,sans-serif;font-weight:800;font-size:54px;line-height:1;color:#ffd44d;text-shadow:0 3px 0 #8a4a05,0 0 10px rgba(255,200,60,.55),0 0 2px #5a2a00}
+body.art.fs #buybtn{display:none}
+/* multiplier card = colour of the highlighted wheel segment (yellow-orange; red in free spins) */
+#multchip{background:linear-gradient(160deg,#ffdc7a 0%,#ffbb4a 55%,#f58a24 100%);border-color:#fff3d6;color:#fff8e6;text-shadow:0 2px 0 rgba(168,84,10,.95),0 0 6px rgba(168,84,10,.6)}
+#multchip.fsc{background:linear-gradient(160deg,#f7684e 0%,#e03a26 55%,#b8261a 100%);text-shadow:0 2px 0 rgba(100,12,6,.9),0 0 6px rgba(100,12,6,.6)}
+#multchip.fsc{background:linear-gradient(160deg,#fff4ae 0%,#ffdc55 55%,#f7b928 100%);color:#7a3600;text-shadow:0 1px 0 rgba(255,255,230,.9),0 0 4px rgba(255,255,230,.6)}
+
+/* scatter scene popup (parts) + gold number atlas */
+#inbadge{position:absolute;left:50%;top:372px;width:330px;height:260px;margin-left:-165px;z-index:9;display:none;pointer-events:none}
+#inbadge.show{display:block;animation:bpop .45s ease-out}#inbadge.hide{display:block;animation:bout .35s ease-in forwards}
+#inbadge img{position:absolute;display:block}
+#inbadge .sun{left:-20px;top:-20px;width:370px;opacity:.95;animation:sunspin 6s ease-in-out infinite alternate}
+#inbadge .pl{left:42px;top:20px;width:246px}
+#inbadge .dg{position:absolute;left:42px;top:62px;width:246px;height:90px;display:flex;justify-content:center;align-items:flex-start}
+#inbadge .dg .ng{position:static;margin:0 -2px;filter:drop-shadow(0 3px 2px rgba(60,20,0,.55))}
+#inbadge .rb{left:62px;top:150px;width:206px}
+#inbadge .cf{width:92px;opacity:.95}
+#inbadge .c1{left:-14px;top:150px;animation:cfl 2.4s ease-in-out infinite alternate}#inbadge .c2{right:-14px;top:140px;transform:scaleX(-1);animation:cfl 2.1s ease-in-out infinite alternate-reverse}#inbadge .c3{left:120px;top:-10px;width:80px;animation:cfl 2.7s ease-in-out infinite alternate}
+@keyframes cfl{from{margin-top:0}to{margin-top:12px}}@keyframes sunspin{from{transform:scale(.96)}to{transform:scale(1.04)}}
+#winpop{display:flex;align-items:flex-start;justify-content:center;-webkit-text-stroke:0;text-shadow:none;letter-spacing:0}
+#winpop .ng{display:block;margin:0 -3px;filter:drop-shadow(0 4px 2px rgba(70,25,0,.6)) drop-shadow(0 0 14px rgba(255,190,40,.7))}
+
+body.art #btxt.hotx .bw{display:inline-flex;align-items:center;gap:8px}
+body.art #btxt.hotx .bw .ng,#fsn .ng{display:block;margin:0 -1px;filter:drop-shadow(0 2px 1px rgba(60,20,0,.6))}
+body.art #fsbar b{display:flex;align-items:flex-start;justify-content:center;font-size:0;text-shadow:none;margin-top:-2px}
+
+#popdim{position:absolute;left:0;top:0;width:512px;height:906px;z-index:8;background:rgba(0,0,0,.62);opacity:0;pointer-events:none;transition:opacity .3s}
+#popdim.show{opacity:1}
+body.art #fsbar{z-index:9}
+#inbadge{zoom:1.3;top:196px}
+
+#wfx div.num{display:flex;justify-content:center;align-items:flex-start;-webkit-text-stroke:0;text-shadow:none;letter-spacing:0}
+#wfx div.num .ng{display:block;margin:0 -2px;filter:drop-shadow(0 3px 2px rgba(60,20,0,.6))}
+
+/* splash / loading screen */
+#splash{background:#1a0c30;display:block;overflow:hidden}
+#sp-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#sp-load{position:absolute;left:71px;top:742px;width:370px;text-align:center;color:#fff}
+#sp-bar{position:relative;width:370px;height:61px;background:none;border:0;border-radius:0;overflow:visible}
+#sp-bar .fr{position:absolute;inset:0;width:100%;height:100%;display:block}
+#sp-bar .in{position:absolute;left:3.6%;right:3.7%;top:20.8%;bottom:26.8%;border-radius:99px;overflow:hidden}
+#sp-fill{height:100%;width:0;overflow:hidden;background:none}
+#sp-fill img{display:block;width:343px;height:100%;max-width:none;object-fit:fill}
+#sp-sun{position:absolute;top:50%;left:3.6%;width:44px;height:auto;transform:translate(-50%,-50%);filter:drop-shadow(0 0 6px rgba(255,210,80,.9))}
+#sp-txt{margin-top:16px;font-size:20px;font-weight:600;letter-spacing:.3px}
+#sp-sub{margin-top:6px;font-size:13px;opacity:.9}
+#sp-go{position:absolute;left:50%;top:752px;transform:translateX(-50%);margin:0}
+body.art #turbo,body.art #turbo.on{background-size:100% 100%;background-repeat:no-repeat;background-position:center}
+
+body.art #autostop{background:url(../assets/art/ui/autocnt.png) center/100% 100% no-repeat;border:0;border-radius:50%;box-shadow:none;width:96px;height:96px;left:208px;top:36px;font-size:0;color:transparent;padding:0;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}
+body.art #panel.auto #autostop{display:flex;align-items:center;justify-content:center}
+body.art #autocnt{display:flex;align-items:flex-start;justify-content:center}
+body.art #autocnt .ng{display:block;margin:0 -1px;filter:drop-shadow(0 2px 1px rgba(60,20,0,.55))}
+
+body.art #buybtn{top:10px;right:12px}
+@keyframes ldspin{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+#sp-sun{animation:ldspin 3s linear infinite}
+
+/* window screens (Auto Spin, Bet Options, Buy Bonus, menu) use the grey / black / green system art again */
+#bicon{width:96px;height:96px;margin:12px auto 12px;border:0;border-radius:0;background:url(../assets/art/ui/buybonus.png) center/contain no-repeat;box-shadow:none;filter:drop-shadow(0 0 10px rgba(255,190,60,.55))}
+#bicon span,#bicon em{display:none}
+.brow .bval.wide{margin-left:44px;margin-right:44px}
+#buysheet .brow{margin-left:14px;margin-right:14px}
+#buysheet .brow label{flex:0 0 112px}
+#buyok.off{pointer-events:auto}
+/* bet text flash on + / -: soft yellow */
+@keyframes betpop{0%{transform:scale(1);filter:none;text-shadow:none}35%{transform:scale(1.08);filter:brightness(1.18);text-shadow:0 0 5px rgba(255,226,110,.85)}100%{transform:scale(1);filter:none;text-shadow:none}}
+#statusbar #bet .bt.betpop{animation:betpop .3s ease-out}
+body.art #autostop{width:120px;height:120px;left:196px;top:22px}
+/* smiley centred in its circles */
+#avatar{line-height:1;padding:0 0 4px;box-sizing:border-box;text-align:center}
+#bsbar .bi{line-height:1;padding-bottom:2px;box-sizing:border-box}
+
+/* endless auto-spin: gold infinity sign; after stopping, the spin button is faded and locked until the running spin ends */
+body.art #autocnt .inf{font:900 70px/1 "WBMont","Montserrat",system-ui,sans-serif;color:#ffcf3a;-webkit-text-stroke:3px #8a4a05;paint-order:stroke fill;text-shadow:0 3px 0 #6a3205,0 0 10px rgba(255,200,70,.7);display:block;margin-top:-6px}
+body.art.stopping #spin{opacity:.45;pointer-events:none;filter:saturate(.6)}
+
+/* win banner: celebratory gold/orange glow */
+body.art #banner.hot{background:linear-gradient(#ffb21f,#ff7a12 55%,#e0480a);animation:bnPulse .7s ease-in-out infinite alternate}
+body.art #banner.hot::after{inset:8px;background:linear-gradient(rgba(255,240,150,.55),rgba(255,120,20,.35) 55%,rgba(200,50,10,.45));overflow:hidden}
+body.art #banner.hot::before{filter:brightness(1.35) saturate(1.5)}
+body.art #banner.hot #btxt small{color:#fff;text-shadow:0 2px 0 #9a2e00,0 0 10px rgba(255,255,255,.9)!important;-webkit-text-fill-color:#fff}
+body.art #banner.hot .bw .ng{filter:drop-shadow(0 2px 1px rgba(110,40,0,.8)) drop-shadow(0 0 10px rgba(255,235,120,.95))}
+body.art #banner.hot #btxt{position:relative;z-index:3}
+@keyframes bnPulse{from{box-shadow:0 0 14px 2px rgba(255,190,50,.55)}to{box-shadow:0 0 34px 10px rgba(255,210,70,.95)}}
+body.art #banner.hot::after{background:linear-gradient(#ffe27a,#ffa622 50%,#f26a0e)}
+
+/* splash loading number */
+#sp-txt{display:flex;align-items:center;justify-content:center;gap:10px}
+#sp-txt .pc{display:inline-flex;align-items:center;gap:2px}
+#sp-txt .ng{display:block;margin:0 -1px;filter:drop-shadow(0 2px 1px rgba(60,20,0,.6))}
+#sp-txt .pc b{font-size:22px;font-weight:900;color:#ffd24a;text-shadow:0 2px 0 #7a3b00;margin-left:3px}
+/* win banner: keep label + amount centred inside the frame, smaller so it fits and stays readable */
+body.art #banner.hot #btxt{left:34px;right:34px;display:flex;align-items:center;justify-content:center;height:100%;top:0;padding:0}
+body.art #banner.hot #btxt .bw{gap:7px;max-width:100%}
+body.art #banner.hot #btxt small{font-size:12px;white-space:nowrap}
+body.art #banner.hot #btxt .bw .ng{margin:0 -2px}
+
+/* free-spin win banner: fiesta look (diamond pattern, green zigzag edges, flower ends) */
+body.art.fs #banner.hot{background:radial-gradient(ellipse at 50% 55%,#fff08a 0,#ffc228 38%,#f06418 75%,#c8280e 100%)}
+body.art.fs #banner.hot::after{inset:8px;border-radius:4px;background:
+ linear-gradient(135deg,rgba(255,255,255,.0) 40%,rgba(255,236,120,.28) 41% 59%,rgba(255,255,255,0) 60%) 0 0/44px 100%,
+ linear-gradient(45deg,rgba(255,255,255,0) 40%,rgba(210,50,20,.30) 41% 59%,rgba(255,255,255,0) 60%) 0 0/44px 100%,
+ radial-gradient(circle at 50% 50%,rgba(255,255,200,.7),rgba(255,255,200,0) 55%),
+ linear-gradient(#ffc83a,#f58a1a);
+ box-shadow:inset 0 5px 0 #2fbf8a,inset 0 -5px 0 #2fbf8a,inset 0 8px 0 #f7d14a,inset 0 -8px 0 #f7d14a}
+body.art.fs #banner.hot::before{filter:none}
+body.art.fs #banner.hot #btxt{left:62px;right:62px}
+body.art.fs #banner.hot #btxt small{width:58px;white-space:normal;text-align:center;line-height:.95;font-size:15px;color:#ffe066;-webkit-text-fill-color:#ffe066;text-shadow:0 2px 0 #7a2a00,0 0 8px rgba(255,170,40,.8)!important}
+body.art.fs #banner.hot #btxt .bw .ng{filter:drop-shadow(0 2px 1px rgba(100,35,0,.85))}
+body.art.fs #banner.hot .fl{position:absolute;top:-4px;width:56px;height:62px;z-index:4;pointer-events:none;background:
+ radial-gradient(circle at 50% 46%,#ff9a1c 0 9px,transparent 10px),
+ radial-gradient(circle at 30% 30%,#ff4f9a 0 11px,transparent 12px),radial-gradient(circle at 72% 30%,#ffd23a 0 11px,transparent 12px),
+ radial-gradient(circle at 24% 62%,#ffb22a 0 11px,transparent 12px),radial-gradient(circle at 76% 64%,#ff6a2a 0 11px,transparent 12px),
+ radial-gradient(circle at 50% 84%,#2fbf8a 0 10px,transparent 11px),radial-gradient(circle at 50% 14%,#37b4e8 0 10px,transparent 11px)}
+body.art.fs #banner.hot .fl.l{left:-8px}body.art.fs #banner.hot .fl.r{right:-8px}
+#banner .fl{display:none}body.fs #banner.hot .fl{display:block}
+body.art.fs #banner.hot::after{box-shadow:inset 0 3px 0 #2fbf8a,inset 0 -3px 0 #2fbf8a}
+body.art.fs #banner.hot #btxt .bw{gap:12px}
+body.art.fs #banner.hot #btxt small{font-size:12.5px;width:50px}
+body.art.fs #banner.hot #btxt .bw .ng{margin:0 -2px}
+body.art.fs #banner.hot #btxt small{width:66px;font-size:12px;letter-spacing:0;flex:none}
+
+/* win banner v3: centred, tangerine shade, blinking */
+body.art #banner.hot #btxt{left:0;right:0;width:100%;box-sizing:border-box;padding:0 30px;transform:none}
+body.art:not(.fs) #banner.hot{background:linear-gradient(#ff9a3a,#ff5a14 55%,#d4340a);animation:bnBlink .45s steps(1,end) infinite}
+body.art:not(.fs) #banner.hot::after{background:linear-gradient(#ffb25a,#ff6a1c 55%,#e0480e);animation:bnBlinkIn .45s steps(1,end) infinite}
+body.art.fs #banner.hot{animation:bnBlink .45s steps(1,end) infinite}
+@keyframes bnBlink{0%{box-shadow:0 0 34px 10px rgba(255,150,40,.95);filter:brightness(1.18)}50%{box-shadow:0 0 8px 1px rgba(255,120,30,.4);filter:brightness(.93)}}
+@keyframes bnBlinkIn{0%{filter:brightness(1.25)}50%{filter:brightness(.95)}}
+
+/* win banner v4: smooth, gentler pulse */
+body.art:not(.fs) #banner.hot,body.art.fs #banner.hot{animation:bnSoft 1.1s ease-in-out infinite alternate}
+body.art:not(.fs) #banner.hot::after{animation:bnSoftIn 1.1s ease-in-out infinite alternate}
+@keyframes bnSoft{from{box-shadow:0 0 8px 1px rgba(255,130,40,.35);filter:brightness(.96)}to{box-shadow:0 0 20px 4px rgba(255,150,50,.7);filter:brightness(1.07)}}
+@keyframes bnSoftIn{from{filter:brightness(.96)}to{filter:brightness(1.08)}}
+
+/* LED dot pattern on the win banner */
+body.art:not(.fs) #banner.hot::after{background:radial-gradient(circle,rgba(255,235,170,.4) 0 1.1px,transparent 1.6px) 0 0/7px 7px,linear-gradient(#ffb25a,#ff6a1c 55%,#e0480e)}
+body.art.fs #banner.hot::after{background:radial-gradient(circle,rgba(255,250,200,.45) 0 1.1px,transparent 1.6px) 0 0/7px 7px,
+ linear-gradient(135deg,rgba(255,255,255,0) 40%,rgba(255,236,120,.28) 41% 59%,rgba(255,255,255,0) 60%) 0 0/44px 100%,
+ linear-gradient(45deg,rgba(255,255,255,0) 40%,rgba(210,50,20,.30) 41% 59%,rgba(255,255,255,0) 60%) 0 0/44px 100%,
+ radial-gradient(circle,rgba(255,255,200,.7),rgba(255,255,200,0) 55%),linear-gradient(#ffc83a,#f58a1a)}
+
+/* small captions under the Turbo and Auto buttons */
+body.art #turbo::after,body.art #auto::after{content:"TURBO";position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:1px;font:700 9px/1 "WBMont","Montserrat","Nunito",system-ui,sans-serif;letter-spacing:.8px;color:rgba(255,226,170,.62);text-shadow:0 1px 1px rgba(30,5,40,.8);pointer-events:none;white-space:nowrap}
+body.art #auto::after{content:"AUTO"}
+body.art #turbo.rnd::after,body.art #auto.rnd::after{display:block!important}
+body.art #turbo.rnd::after,body.art #auto.rnd::after{opacity:1!important;width:auto!important;height:auto!important;background:none!important;top:100%!important;left:50%!important}
+body.art #turbo::after,body.art #auto::after{margin-top:5px}
+
+/* free spins: same banner as the base game (tangerine, LED dots, soft pulse), centred */
+body.art.fs #banner.hot{background:linear-gradient(#ff9a3a,#ff5a14 55%,#d4340a);animation:bnSoft 1.1s ease-in-out infinite alternate}
+body.art.fs #banner.hot::after{background:radial-gradient(circle,rgba(255,235,170,.4) 0 1.1px,transparent 1.6px) 0 0/7px 7px,linear-gradient(#ffb25a,#ff6a1c 55%,#e0480e);box-shadow:none;animation:bnSoftIn 1.1s ease-in-out infinite alternate}
+body.art.fs #banner.hot .fl{display:none!important}
+body.art.fs #banner.hot #btxt{left:0;right:0;width:100%;box-sizing:border-box;padding:0 30px}
+body.art.fs #banner.hot #btxt small{width:auto;font-size:12px;line-height:1;white-space:nowrap;color:#fff;-webkit-text-fill-color:#fff;text-shadow:0 2px 0 #9a2e00,0 0 10px rgba(255,255,255,.9)!important}
+body.art.fs #banner.hot #btxt .bw{gap:7px}
+body.art.fs #banner.hot::before{filter:brightness(1.35) saturate(1.5)}
+/* free spins left number: centred in the blue badge (was ~6px high) */
+body.art #fsbar b{margin-top:5px}
+
+/* buy bonus: bigger, a little lower */
+body.art #buybtn{top:132px;right:8px;width:98px}
+
+/* debug button: easy to spot */
+#dbgbtn{background:#ffd23a!important;color:#2a0a50!important;border:2px solid #fff!important;font-weight:800;font-size:13px!important;padding:5px 10px!important;border-radius:8px!important;box-shadow:0 0 0 2px #2a0a50,0 0 12px 3px rgba(255,210,58,.85);letter-spacing:.5px}
+
+/* spin button as video: coin is 83% of the clip frame, so the canvas is 1.2x the button and centred on it */
+body.art.spinvid #spin,body.art.spinvid #spin:active{background-image:none!important}
+body.art.spinvid #spin.go{animation:none!important}
+#spinvid{position:absolute;left:50%;top:50%;width:135px;height:135px;margin:-67px 0 0 -67px;pointer-events:none;z-index:1}
+body.art #spin{position:absolute}
+
+/* shine sweep over the Buy Bonus art: a light band masked to the art shape, every few seconds */
+body.art #buybtn::after{display:block!important;content:'';position:absolute;inset:0;pointer-events:none;opacity:1!important;width:auto!important;height:auto!important;
+  background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.85) 50%,transparent 60%) no-repeat;background-size:260% 100%;background-position:130% 0;
+  -webkit-mask:url(../assets/art/ui/buybonus.png) center/contain no-repeat;mask:url(../assets/art/ui/buybonus.png) center/contain no-repeat;mix-blend-mode:screen;animation:bbshine 3.2s ease-in-out infinite!important}
+@keyframes bbshine{0%,62%{background-position:130% 0}100%{background-position:-30% 0}}
+
+body.art.spinvid #spin.dim{filter:none!important;opacity:1!important}
+
+/* lite mode (slow devices): drop the shine sweep, soft shadows and the heavy glows */
+html.lite body.art #buybtn::after{display:none!important}
+html.lite #spinvid{filter:none!important}
+html.lite *{text-shadow:none!important}
+html.lite #fsbar,html.lite #banner{box-shadow:none!important}
