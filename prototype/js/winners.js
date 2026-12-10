@@ -15,5 +15,6 @@
     hideT = setTimeout(() => { el.classList.remove('in'); el.classList.add('out'); }, 4500);
   };
   const next = first => { timer = setTimeout(() => { WB.showWinner(); next(false); }, first ? 6000 + Math.random() * 6000 : 22000 + Math.random() * 26000); }; // ~1-2 per minute
-  next(true);
+  if (!document.getElementById('sp-go')) next(true); // with a loading screen the first notice waits for GET STARTED (Josh, Dec 10: it showed on the loading screen)
+  WB.winnersStart = () => { clearTimeout(timer); timer = setTimeout(() => { WB.showWinner(); next(false); }, 2500 + Math.random() * 1500); }; // first notice 2.5-4 s after GET STARTED (Josh, Dec 10: it felt slow to appear)
 })(window);

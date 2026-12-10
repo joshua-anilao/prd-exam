@@ -22,7 +22,7 @@
 
   // ---- backdrop (stage with bunting, lights and a crowd)
   const BULBS = [[100,50],[106,61],[111,80],[111,140],[111,147],[111,161],[112,87],[112,93],[112,100],[112,106],[112,113],[112,120],[124,62],[124,160],[125,101],[125,107],[125,114],[125,120],[125,127],[125,134],[125,140],[129,72],[131,77],[134,87],[135,92],[136,98],[137,104],[137,110],[137,116],[137,122],[137,128],[137,134],[137,140],[137,159],[185,45],[224,29],[244,50],[302,72],[305,76],[307,39],[371,104],[371,128],[371,153],[371,159],[372,93],[375,82],[383,95],[383,101],[383,107],[383,114],[383,120],[383,127],[383,140],[383,147],[383,160],[384,88],[385,82],[387,76],[396,80],[396,93],[396,100],[396,106],[396,113],[396,120],[397,154],[397,161],[399,67],[408,50]];
-  const LOGOB = new Image(); LOGOB.src = 'assets/art/ui/logo.png';
+  const LOGOB = window.WB_loadImg ? WB_loadImg('assets/art/ui/logo.png') : Object.assign(new Image(), { src: 'assets/art/ui/logo.png' });
   const BG = new Image(); let bgOk = false; BG.onload = () => { bgOk = true; }; BG.src = 'assets/bg/stage-blur.jpg';
   const BEAMS = [[44, '#ff4d6d', 0], [118, '#4dd2ff', 1.3], [196, '#ffd24d', 2.4], [316, '#b86bff', .7], [394, '#5dff9a', 1.9], [468, '#ff8a3d', 3.1]];
   const SPK = Array.from({ length: 26 }, (_, i) => ({ x: (i * 97) % 512, y: (i * 53) % 200, r: 1 + (i % 4) * .8, ph: i * 1.7, sp: .2 + (i % 5) * .08 }));
@@ -133,8 +133,8 @@
   }
 
   // ---- wheel: segment s sits at angle (s - pos) * 30deg, 0deg = pointer on the right, higher steps below
-  const WIMG = new Image(); WIMG.src = 'assets/art/ui/wheel-blank.png';
-  const WIMGG = new Image(); WIMGG.src = 'assets/art/ui/wheel-blank-gold.png?v=1796821756'; // scatter / free-spins wheel: gold and orange
+  const WIMG = window.WB_loadImg ? WB_loadImg('assets/art/ui/wheel-blank.png') : Object.assign(new Image(), { src: 'assets/art/ui/wheel-blank.png' });
+  const WIMGG = window.WB_loadImg ? WB_loadImg('assets/art/ui/wheel-blank-gold.png') : Object.assign(new Image(), { src: 'assets/art/ui/wheel-blank-gold.png' }); // scatter / free-spins wheel: gold and orange
   function wheel(ctx0, st, t) { let ctx = ctx0;
     const cx = 8, cy = 120, R = 158, seg = 30 * D2R, pos = st.pos || 0, fs = st.fs;
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 512, 217); ctx.clip();
@@ -286,7 +286,11 @@
     if (H.m !== 'idle' && H.dur && n - H.t0 > H.dur) H.m = 'idle';
     if (n > H.nextAmb) { H.nextAmb = n + 8000 + Math.random() * 9000; if (H.idleOk() && (!H.bubble || n - H.bt0 > H.bdur)) H.talk('amb'); }
     if (H.idleOk() && n - H.last > 14000) { H.last = n; H.say('Pindutin ang SPIN!', 1800); }
-    if (el.readyState >= 2 && (el !== V.lastEl || el.currentTime !== V.lastT)) { V.lastEl = el; V.lastT = el.currentTime;
+    // upload a video frame to the GPU only when the clip has a NEW frame (perf analysis, Dec 10: the 24 fps clip was uploaded 60 times a second).
+    // requestVideoFrameCallback marks new frames where supported; a 120 ms safety net keeps her moving if a browser never calls it back
+    if (el.requestVideoFrameCallback && !el._rv) { el._rv = 1; el._nf = 1; const cb = () => { el._nf = 1; try { el.requestVideoFrameCallback(cb); } catch (e) {} }; try { el.requestVideoFrameCallback(cb); } catch (e) { el._rv = 0; } }
+    const fresh = el._rv ? (el._nf || (n - (V._upT || 0) > 120 && el.currentTime !== V.lastT)) : el.currentTime !== V.lastT;
+    if (el.readyState >= 2 && (el !== V.lastEl || fresh)) { V.lastEl = el; V.lastT = el.currentTime; el._nf = 0; V._upT = n;
       if (V.gk && V.gk.lost && !V.gk.bad && (V.gkRe | 0) < 3) { V.gkRe = (V.gkRe | 0) + 1; V.gk.cv.remove(); V.gk = undefined; } // context lost later (iOS under memory pressure): rebuild it, the per-pixel CPU key is much slower
       if (V.gk === undefined) V.gk = WB.lite === 2 ? null : WB.glKey(384, 512); // GPU key everywhere (iPhone too); glKey checks its first frames and the CPU key below takes over if the GPU gives empty frames
       if (V.gk && !V.gk.lost && V.gk.draw(el, 0, V.cur === 'spin' ? .087 : 0)) { V.gpu = true; } // the keyed frame stays in the WebGL canvas, which is shown in its own layer (no copy back into the game canvas)
@@ -306,11 +310,15 @@
     if (H._lon !== on) { H._lon = on; H.layer.style.display = on ? 'block' : 'none'; } };
   WB.skin.plate.draw = function (ctx, st, t) {
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 512, 220); ctx.clip();
-    if (WB.lite) { // lite: the beams, follow-spots and bulbs are drawn into a cached layer and refreshed about 7 times a second
-      if (!H._bd) { H._bd = document.createElement('canvas'); H._bd.width = 512; H._bd.height = 220; H._bdT = -1e9; H._bdFs = null; }
-      if (t - H._bdT > 140 || H._bdFs !== !!st.fs) { H._bdT = t; H._bdFs = !!st.fs; const bc = H._bd.getContext('2d'); bc.clearRect(0, 0, 512, 220); backdrop(bc, st, t); }
-      ctx.drawImage(H._bd, 0, 0);
-    } else backdrop(ctx, st, t);
+    { // stage lights (beams, follow-spots, arch bulbs, sparkles) are the single biggest drawing cost (perf analysis, Dec 10): they are drawn into a
+      // cached layer at full sharpness and refreshed 20 times a second (7 in lite mode) instead of every frame; the motion is slow, so it looks the same
+      const dp = Math.max(1, (ctx.getTransform ? ctx.getTransform().a : 2)), bw = Math.round(512 * dp), bh = Math.round(220 * dp);
+      if (!H._bd || H._bd.width !== bw || H._bd.height !== bh) { H._bd = H._bd || document.createElement('canvas'); H._bd.width = bw; H._bd.height = bh; H._bdT = -1e9; H._bdFs = null; }
+      const party = H.m === 'celebrate', iv = WB.lite ? 140 : 50;
+      H._bdN = (H._bdN | 0) + 1; // on a slow phone (frames over 50 ms) refresh at most every 2nd frame, so the cache still saves work there
+      if ((t - H._bdT >= iv && H._bdN >= 2) || t - H._bdT >= 400 || H._bdFs !== !!st.fs || H._bdP !== party || t < H._bdT) { H._bdT = t; H._bdN = 0; H._bdFs = !!st.fs; H._bdP = party; const bc = H._bd.getContext('2d'); bc.setTransform(dp, 0, 0, dp, 0, 0); bc.clearRect(0, 0, 512, 220); backdrop(bc, st, t); }
+      ctx.drawImage(H._bd, 0, 0, 512, 220);
+    }
     if (H.videoOn()) videoHost(ctx, t); else { person(ctx, t); H.useLayer(false); }
     if (H._lon) { // host is on her own layer: wheel + confetti go on the front canvas above her
       const f = H.front, cv = document.getElementById('cv'), dp = cv.width / 512, fw = Math.round(512 * dp), fh = Math.round(220 * dp); if (f.width !== fw || f.height !== fh) { f.width = fw; f.height = fh; }

@@ -2,7 +2,7 @@
 (function (g) {
   const WB = g.WB = g.WB || {}, A = WB.art = { ok: false, useBorder: true }; // useBorder: gold sliced border (unlit studs) with the lights drawn in code
   const base = 'assets/art/', syms = {}, imgs = {};
-  const load = (src) => { const i = new Image(); i.src = src; return i; };
+  const load = (src) => g.WB_loadImg ? g.WB_loadImg(src) : Object.assign(new Image(), { src }); // retries on error (index.html)
   ['A', 'K', 'Q', 'J', 'T', 'P1', 'P2', 'P3', 'P4', 'W', 'S'].forEach(id => syms[id] = load(base + 'sym/' + id + '.png'));
   imgs.frame = load(base + 'ui/reelframe.png'); imgs.border = load(base + 'ui/reelborder.png'); /* sliced border: empty groove, bulbs are drawn in code */ imgs.floor = load(base + 'bottom-bg.jpg'); imgs.floorG = load(base + 'bottom-bg-gold.jpg'); // gold floor in free spins
   const rdy = (i) => i && i.complete && i.naturalWidth > 0;
@@ -86,7 +86,7 @@
       }
       ctx.restore();
     }
-    A.shimmer = !/[?&]shimmer=0/.test(location.search) && !(function(k){try{return !!localStorage[k]}catch(e){return false}})('wb_noshim'); // on (Josh, Dec 10); Debug toggle or ?shimmer=0 turns it off
+    if (A.shimmer === undefined) A.shimmer = !/[?&]shimmer=0/.test(location.search) && !(function(k){try{return !!localStorage[k]}catch(e){return false}})('wb_noshim'); // on (Josh, Dec 10); Debug toggle or ?shimmer=0 turns it off
     // LED shimmer behind the symbols: diagonal light band sweeping over the dot grid + random twinkles
     if (!WB.lite && A.shimmer) { const SB = A._sb || (A._sb = []);
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; const x0 = GX, x1 = GX + gw, y0 = GY, y1 = GY + gh;
@@ -101,5 +101,5 @@
     ctx.restore(); return true;
   };
   if (rdy(imgs.frame) || true) document.body.classList.add('art');
-  imgs.frame.onerror = () => document.body.classList.remove('art');
+  imgs.frame.addEventListener('giveup', () => document.body.classList.remove('art')); // only after all retries failed
 })(typeof globalThis !== 'undefined' ? globalThis : window);

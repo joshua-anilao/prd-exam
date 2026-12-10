@@ -547,3 +547,14 @@ input,textarea,select{-webkit-user-select:text;user-select:text;-webkit-touch-ca
 /* Debug button lower left, under Turbo (Josh, Dec 10); pulses upward from its bottom-left corner; panel keeps room for it at the bottom */
 #dbgbtn{top:auto;bottom:4px;left:8px;transform-origin:0 100%}
 #dbg{padding-bottom:50px}
+
+/* Performance (Dec 10 analysis): the Buy Bonus shine and the win banner pulse repainted every frame (blend mode + mask animation, animated glow/brightness).
+   Same look, but only transform/opacity now move, which the graphics chip does without repainting. */
+body.art #buybtn::after{display:none!important;animation:none!important}
+body.art #buybtn .bbs{position:absolute;inset:0;pointer-events:none;overflow:hidden;-webkit-mask:url(../assets/art/ui/buybonus.png) center/contain no-repeat;mask:url(../assets/art/ui/buybonus.png) center/contain no-repeat}
+body.art #buybtn .bbs i{position:absolute;top:0;bottom:0;left:0;width:55%;background:linear-gradient(110deg,rgba(255,255,255,0) 15%,rgba(255,255,255,.8) 50%,rgba(255,255,255,0) 85%);transform:translateX(-110%);animation:bbs2 3.2s ease-in-out infinite;will-change:transform}
+@keyframes bbs2{0%,62%{transform:translateX(-110%)}100%{transform:translateX(200%)}}
+html.lite #buybtn .bbs{display:none}
+body.art:not(.fs) #banner.hot,body.art.fs #banner.hot{animation:none!important;box-shadow:0 0 14px 3px rgba(255,140,45,.55);filter:none}
+body.art #banner.hot::after{animation:bnOp 1.1s ease-in-out infinite alternate!important;filter:none!important;will-change:opacity}
+@keyframes bnOp{from{opacity:.82}to{opacity:1}}

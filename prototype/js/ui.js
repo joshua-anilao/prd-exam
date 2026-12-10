@@ -172,6 +172,6 @@
     const L = window.WB_LOAD || { p: 1, done: true };
     const iv = setInterval(() => { p = Math.max(p, Math.round(L.p * 100)); $('sp-fill').style.width = p + '%'; $('sp-sun').style.left = (3.6 + 92.7 * p / 100) + '%'; $('sp-txt').innerHTML = '<span>Loading...</span><span class="pc">' + WB.numHTML(String(p), 26) + '<b>%</b></span>'; if (L.done && p >= 100) { clearInterval(iv); $('sp-load').style.display = 'none'; $('sp-go').style.display = 'inline-block'; } }, 100);
   }
-  $('sp-go').onclick = () => { $('splash').style.display = 'none'; WB.bgm && WB.bgm.start(); WB.sfx.enter ? WB.sfx.enter() : WB.sfx.fs(); }; splash();
+  $('sp-go').onclick = () => { $('splash').style.display = 'none'; WB.winnersStart && WB.winnersStart(); WB.bgm && WB.bgm.start(); WB.sfx.enter ? WB.sfx.enter() : WB.sfx.fs(); }; splash();
   WB.hud();
 })(window);

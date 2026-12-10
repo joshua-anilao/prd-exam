@@ -3,7 +3,7 @@
   const WB = g.WB, $ = id => document.getElementById(id);
   const W = 512, H = 906, CELL = 94, GX = 21, GY = 236, R = 5, ROWS = 4;
   const cv = $('cv'), ctx = cv.getContext('2d'), stage = $('stage');
-  WB.lite = window.WBLITE || 0; const dpr = Math.min(window.devicePixelRatio || 1, (WB.lite || /[?&]dpr15=1/.test(location.search) || (function(k){try{return !!localStorage[k]}catch(e){return false}})('wb_dpr15')) ? 1.5 : 2); /* Debug test: 1.5x sharpness = 44 % fewer pixels to draw */ cv.width = W * dpr; cv.height = H * dpr;
+  WB.lite = window.WBLITE || 0; let dpr = Math.min(window.devicePixelRatio || 1, (WB.lite || /[?&]dpr15=1/.test(location.search) || (function(k){try{return !!localStorage[k]}catch(e){return false}})('wb_dpr15')) ? 1.5 : 2); /* Debug test: 1.5x sharpness = 44 % fewer pixels to draw */ cv.width = W * dpr; cv.height = H * dpr;
   function fit() { const s = Math.min(innerWidth / W, innerHeight / H); WB.stageScale = s; stage.style.transform = `translate(-50%,-50%) scale(${s})`; }
   addEventListener('resize', fit); fit();
   const S = WB.state = { turbo: false, auto: 0, busy: false, balance: 1000, seed: (Date.now() % 100000) | 0, spinNo: 0, variant: 'A', force: null,
@@ -56,12 +56,22 @@
   }
   // memory-pressure guard (iPhone): if the cached static layer has been blanked, every cache is rebuilt on the next frame
   WB.purgeCaches = () => { WB._purges = (WB._purges | 0) + 1; stKey = ''; for (const k in glowC) delete glowC[k]; WB.host && WB.host.purge && WB.host.purge(); WB.art && WB.art.purge && WB.art.purge(); };
+  // auto quality for slower phones (Josh, Dec 10: Infinix Flip lag). Never a frame-rate cap (that is what made the old auto-lite feel worse):
+  // it lowers the drawing resolution, then turns off the LED shimmer, step by step, while the measured frame rate stays under 45 fps.
+  WB.q = 0; WB.setDpr = d => { if (d === dpr) return; dpr = d; cv.width = Math.round(W * d); cv.height = Math.round(H * d); stc.width = cv.width; stc.height = cv.height; WB.purgeCaches(); };
+  { const AQ = !/[?&]autoq=0/.test(location.search), STEPS = [() => WB.setDpr(Math.min(dpr, 1.5)), () => { if (WB.art) WB.art.shimmer = false; }, () => WB.setDpr(1)];
+    let smp = [], t0 = 0; WB._aqFrame = (dt, now) => { if (!AQ || WB.q >= STEPS.length || WB.fullCover || WB.fxBusy || document.hidden) { t0 = 0; return; }
+      const sp = document.getElementById('splash'); if (sp && sp.style.display !== 'none') { t0 = 0; return; } if (!t0) { t0 = now + 2500; smp = []; return; } if (now < t0) return;
+      if (dt > 0 && dt < 1000) smp.push(dt); if (smp.length < 120 && (smp.length < 20 || now < t0 + 6000)) return;
+      const a = smp.slice().sort((x, y) => x - y), med = a[a.length >> 1], capped = med > 31 && med < 36 && a.filter(x => Math.abs(x - 33.3) < 3).length > a.length * .85; // a steady 30 fps = the phone's own cap (iPhone Low Power Mode), not slowness
+      smp = []; t0 = now + 1500; if (med > 1000 / 45 && !capped) { STEPS[WB.q++](); WB._aqLog = (WB._aqLog || '') + ' ' + Math.round(1000 / med); } }; }
+  ['pointerdown', 'keydown', 'wheel'].forEach(ev => addEventListener(ev, () => { WB._lastInput = performance.now(); }, { capture: true, passive: true }));
   stc.addEventListener('contextlost', () => { stKey = ''; }); stc.addEventListener('contextrestored', () => WB.purgeCaches());
   // ?diag=1: small read-out for phone testing (fps, WebGL keys, cache rebuilds, videos) so a screenshot shows what failed
   if (/[?&]diag=1/.test(location.search) || (function(k){try{return !!localStorage[k]}catch(e){return false}})('wb_diag')) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:2px;top:2px;z-index:99999;font:10px/1.25 monospace;color:#0f0;background:rgba(0,0,0,.65);padding:3px 5px;pointer-events:none;white-space:pre;max-width:96vw'; document.body.appendChild(d);
     const gk = k => k === undefined ? '-' : !k ? 'none' : k.bad ? 'BAD' : k.lost ? 'LOST' : k.ok ? 'ok' : 'chk';
     setInterval(() => { const V = WB.host && WB.host.v || {}, vs = (window.WBV && WBV.all || []).map(v => (v.paused ? 'p' : 'P') + v.readyState + (v.error ? 'E' : '')).join(' ');
-      d.textContent = `fps ${(1000 / (_fa || 16)).toFixed(0)} drawn ${_dps}  js ${(WB._jsMs || 0).toFixed(1)}ms (host ${(WB._hostMs || 0).toFixed(1)})  lite ${WB.lite | 0}  busy ${WB.fxBusy | 0}  cover ${WB.fullCover ? 1 : 0}\nhost ${V.gpu ? 'gpu' : 'cpu'} ${gk(V.gk)} re${V.gkRe | 0} err${V.err ? 1 : 0}  win ${gk(WB._wfxGK && WB._wfxGK())}  purges ${WB._purges | 0}\nvid ${vs}`; }, 500); }
+      d.textContent = `fps ${(1000 / (_fa || 16)).toFixed(0)} drawn ${_dps}  js ${(WB._jsMs || 0).toFixed(1)}ms (host ${(WB._hostMs || 0).toFixed(1)})  lite ${WB.lite | 0}  q ${WB.q | 0} x${dpr}${WB._aqLog ? ' (' + WB._aqLog.trim() + ')' : ''}  busy ${WB.fxBusy | 0}  cover ${WB.fullCover ? 1 : 0}\nhost ${V.gpu ? 'gpu' : 'cpu'} ${gk(V.gk)} re${V.gkRe | 0} err${V.err ? 1 : 0}  win ${gk(WB._wfxGK && WB._wfxGK())}  purges ${WB._purges | 0}\nvid ${vs}`; }, 500); }
   setInterval(() => { if (!stKey || document.hidden) return; try { const a = stx.getImageData(4, 4, 1, 1).data[3], b = stx.getImageData(stc.width >> 1, stc.height - 6, 1, 1).data[3]; if (a === 0 || b === 0) WB.purgeCaches(); } catch (e) { WB.purgeCaches(); } }, 2000);
   // win glow behind a highlighted symbol: the same 26px shadow, rendered once per symbol instead of a live shadowBlur every frame (slow on phones)
   const glowC = {}; function glowSprite(sym, gold) { const k = sym + '|' + (gold ? 1 : 0); if (glowC[k]) return glowC[k]; const c = document.createElement('canvas'), S = 2; c.width = c.height = (CELL + 60) * S; const g = c.getContext('2d'); g.scale(S, S); g.shadowColor = 'rgba(255,220,100,.95)'; g.shadowBlur = 26 * S / dpr; WB.skin.drawSymbol(g, sym, 30, 30, CELL, gold, 0); return (glowC[k] = c); } WB._glowSprite = glowSprite;
@@ -69,7 +79,11 @@
     const now = performance.now();
     // lite mode: draw every other frame (30 fps); auto-switch on when the measured frame time stays high (slow device)
     { const dt = _fl ? now - _fl : 16; _fl = now; _fa += (Math.min(dt, 100) - _fa) * .05; /* no automatic switch to lite mid-game any more: on iPhone it tripped on the first-tap video load and then halved an already slow frame rate (Josh's iPhone 12 read lite 1, 33 fps). Lite stays for very weak devices (startup check) and ?lite=1 */
-      if ((WB.lite || WB.fxBusy) && now - _ld < 30) { requestAnimationFrame(frame); return; } _ld = now; _dc++; } // lite / under a win overlay: at most ~33 drawn frames a second, by time (never skip when the browser itself already runs slow) // fxBusy: a Big/Mega/Super overlay dims the game, so it is drawn at 30 fps underneath (the host clip is 24 fps, so she still moves the same)
+      WB._aqFrame && WB._aqFrame(dt, now);
+      // idle at 30 fps, full rate the moment anything moves (perf analysis, Dec 10): while the board just sits there only slow loops run (lights, bulbs, shimmer),
+      // so every other frame is skipped; spins, cascades, wins, tweens, particles, host reactions and the 1.5 s after any tap all draw at full rate
+      const busyNow = S.busy || S.auto > 0 || tweens.length || particles.length || floaters.length || flyers.length || shake > 0 || cbanner || dimShown > 0 || dimOthers || now < (S.blinkUntil || 0) + 400 || now - (WB._lastInput || 0) < 1500 || (WB.host && WB.host.m && WB.host.m !== 'idle') || reelsSpin.some(r => r && r.on) || anticip.some(Boolean);
+      if ((WB.lite || WB.fxBusy || !busyNow) && now - _ld < 30) { requestAnimationFrame(frame); return; } _ld = now; _dc++; } // lite / under a win overlay: at most ~33 drawn frames a second, by time (never skip when the browser itself already runs slow) // fxBusy: a Big/Mega/Super overlay dims the game, so it is drawn at 30 fps underneath (the host clip is 24 fps, so she still moves the same)
     const _js0 = performance.now();
     if (WB.fullCover) { requestAnimationFrame(frame); return; } // a full screen clip covers the game: skip drawing it
     if (WB.fxBusy && !NOFREEZE) { WB.host && WB.host.tickLayer && WB.host.tickLayer(t); requestAnimationFrame(frame); return; } // Big/Mega/Super overlay: the dimmed game stays as its last frame (no redraw); only the host keeps animating on her own layer
