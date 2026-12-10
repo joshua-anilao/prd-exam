@@ -114,8 +114,10 @@
       if (!fUseImg) { try { fv.currentTime = 0; fv.play().catch(() => {}); } catch (e) {} }
       void fr.offsetWidth; fr.className = 'go';                           // 1. flash + art zoom-in (text is in the art)
       let ready = false, closed = false;
-      const close = () => { if (closed) return; closed = true; if (WB.fsStartEarly) { const f = WB.fsStartEarly; WB.fsStartEarly = null; f(); } fr.onclick = null; fr.style.transition = 'opacity .5s'; fr.style.opacity = 0;
-        setTimeout(() => { fr.style.display = 'none'; fr.style.transition = ''; fr.className = ''; try { fv.pause(); } catch (e) {} WB.fullCover = 0; res(); }, 520); };
+      const close = () => { if (closed) return; closed = true; if (WB.fsStartEarly) { const f = WB.fsStartEarly; WB.fsStartEarly = null; f(); } fr.onclick = null;
+        // the game behind switches to free-spins (yellow) mode and is redrawn BEFORE the intro starts fading (Josh, Dec 10): drawing was skipped while fullCover was set
+        WB.fullCover = 0; requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => { fr.style.transition = 'opacity .5s'; fr.style.opacity = 0;
+        setTimeout(() => { fr.style.display = 'none'; fr.style.transition = ''; fr.className = ''; try { fv.pause(); } catch (e) {} res(); }, 520); }))); };
       fr.onclick = () => { if (ready) close(); };
       await wait(turbo ? 120 : 280);
       fr.className = 'go num';                                            // 2. count slams onto the empty glow
