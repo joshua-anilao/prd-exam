@@ -130,7 +130,7 @@
       const dur = amb ? 3200 + Math.random() * 1500 : (S.turbo ? 700 : 1300) + Math.random() * 500, dx = (Math.random() - .5) * 90, dy = amb ? 520 + Math.random() * 160 : 190 + Math.random() * 140, r = (Math.random() - .5) * 700;
       im.animate([{ transform: `translate(0,0) scale(${sc}) rotate(0deg)`, opacity: 0 }, { opacity: 1, offset: .12 }, { transform: `translate(${dx}px,${dy}px) scale(${sc}) rotate(${r}deg)`, opacity: 0 }], { duration: dur, easing: 'ease-in', fill: 'forwards' }).finished.then(() => im.remove(), () => im.remove()); } };
   // golden ripple that gets sucked into the gold spin (bet) button when a bet is taken: three rings shrink from wide to the coin
-  WB.betSuck = () => { if (WB.lite) return; const bb = $('spin'), host = bb && (bb.offsetParent || bb.parentNode); if (!bb || !host) return; const cx = bb.offsetLeft + bb.offsetWidth / 2, cy = bb.offsetTop + bb.offsetHeight / 2;
+  WB.betSuck = () => { if (WB.lite) return; const bb = [$('spin'), $('autostop')].find(e => e && e.offsetWidth > 0), host = bb && (bb.offsetParent || bb.parentNode); if (!bb || !host) return; const cx = bb.offsetLeft + bb.offsetWidth / 2, cy = bb.offsetTop + bb.offsetHeight / 2;
     for (let i = 0; i < 3; i++) { const r = document.createElement('div'); r.style.cssText = `position:absolute;left:${cx - 75}px;top:${cy - 75}px;width:150px;height:150px;border-radius:50%;box-sizing:border-box;border:3px solid #ffd45a;box-shadow:0 0 12px 2px rgba(255,200,60,.9),inset 0 0 10px rgba(255,220,120,.7);pointer-events:none;z-index:8;opacity:0`;
       host.appendChild(r); r.animate([{ transform: 'scale(1.7)', opacity: 0 }, { opacity: .95, offset: .35 }, { transform: 'scale(.5)', opacity: 0 }], { duration: S.turbo ? 360 : 640, delay: i * (S.turbo ? 70 : 130), easing: 'ease-in', fill: 'both' }).finished.then(() => r.remove(), () => r.remove()); }
     bb.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.8) drop-shadow(0 0 8px #ffd45a)', offset: .7 }, { filter: 'brightness(1)' }], { duration: S.turbo ? 420 : 760 }); };
@@ -348,6 +348,7 @@
     const round = fo && fo.round ? fo.round() : WB.playRound(WB.cfg, WB.rng, opts); S.lastRound = round; const b = bet();
     S.inFS = false; await playOne(round.main);
     if (round.triggered) {
+      if (S.turbo) { S.turbo = false; hud(); } // entering free spins (scatter mode) switches Turbo off (Josh, Dec 10); the player can turn it back on
       const add = round.fsInitial;
       for (let r = 0; r < R; r++) for (let y = 0; y < ROWS; y++) if (board[r][y].sym === WB.cfg.scatter) { board[r][y].hl = 1; burst(board[r][y].x + 50, board[r][y].y + 50, '#7cf7ff', 20); }
       await sleep(1700); WB.host && WB.host.celebrate('Libreng Spins!'); await WB.whiteFlashIn(S.turbo ? 150 : 330); WB.fsStartEarly = () => { S.inFS = true; S.fsLeft = add; resetPlate(); hud(); }; const ip = WB.screens.fsIntro(add); setTimeout(() => WB.whiteFlashOut(S.turbo ? 220 : 480), 120); await ip;

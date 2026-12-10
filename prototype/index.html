@@ -4,12 +4,12 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <script>/* always run the newest build (Josh, Dec 10): version.json is read fresh on every load; if the server has a newer build than this
    (possibly cached) page, reload once with ?b=<build>, which forces the browser to fetch the new page and its newly stamped scripts. */
-window.WB_BUILD='20261210-101732';(function(){function chk(){try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():{}}).then(function(j){
+window.WB_BUILD='20261210-103242';(function(){function chk(){try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():{}}).then(function(j){
  if(!j||!j.build||j.build===window.WB_BUILD)return;var k='wb_rl_'+j.build;try{if(sessionStorage[k])return;sessionStorage[k]='1'}catch(e){}
  var u=location.href.replace(/([?&])b=[^&#]*&?/,'$1').replace(/[?&]$/,'').replace(/#.*$/,'');location.replace(u+(u.indexOf('?')<0?'?':'&')+'b='+encodeURIComponent(j.build)+location.hash)}).catch(function(){})}catch(e){}}
  chk();window.addEventListener('pageshow',function(e){if(e.persisted)chk()});})();</script>
 <title>Slot Prototype · Phase 5 (reference layout, placeholder art)</title>
-<link rel="stylesheet" href="css/ui.css?v=20261210-101732">
+<link rel="stylesheet" href="css/ui.css?v=20261210-103242">
 </head><body>
 <div id="wrap"><div id="stage">
   <canvas id="cv"></canvas>
@@ -113,7 +113,7 @@ window.WBV=(function(){ var ua=navigator.userAgent, ios=/iPad|iPhone|iPod/.test(
 })();
 </script>
 <script>/* iPhone test switches removed from the Debug panel (Josh, Dec 10): clear any left on so the game always runs with its normal settings */try{["wb_nokey","wb_diag","wb_nofreeze","wb_norays","wb_dpr15","wb_noshim","wb_shim"].forEach(function(k){localStorage.removeItem(k)})}catch(e){}</script>
-<script src="js/rng.js?v=20261210-101732"></script><script src="js/config.js?v=20261210-101732"></script><script src="js/engine.js?v=20261210-101732"></script><script src="js/sim.js?v=20261210-101732"></script>
-<script src="js/variants.js?v=20261210-101732"></script><script src="js/skin.js?v=20261210-101732"></script><script src="js/audio.js?v=20261210-101732"></script><script src="js/game.js?v=20261210-101732"></script><script src="js/screens.js?v=20261210-101732"></script><script src="js/youwon.js?v=20261210-101732"></script><script src="js/glkey.js?v=20261210-101732"></script><script src="js/host.js?v=20261210-101732"></script><script src="js/winners.js?v=20261210-101732"></script><script src="js/ui.js?v=20261210-101732"></script><script src="js/debug.js?v=20261210-101732"></script><script src="js/winfx.js?v=20261210-101732"></script><script src="js/art.js?v=20261210-101732"></script><!-- spin button video turned off for performance (Josh, Dec 10): the still button art is used -->
+<script src="js/rng.js?v=20261210-103242"></script><script src="js/config.js?v=20261210-103242"></script><script src="js/engine.js?v=20261210-103242"></script><script src="js/sim.js?v=20261210-103242"></script>
+<script src="js/variants.js?v=20261210-103242"></script><script src="js/skin.js?v=20261210-103242"></script><script src="js/audio.js?v=20261210-103242"></script><script src="js/game.js?v=20261210-103242"></script><script src="js/screens.js?v=20261210-103242"></script><script src="js/youwon.js?v=20261210-103242"></script><script src="js/glkey.js?v=20261210-103242"></script><script src="js/host.js?v=20261210-103242"></script><script src="js/winners.js?v=20261210-103242"></script><script src="js/ui.js?v=20261210-103242"></script><script src="js/debug.js?v=20261210-103242"></script><script src="js/winfx.js?v=20261210-103242"></script><script src="js/art.js?v=20261210-103242"></script><!-- spin button video turned off for performance (Josh, Dec 10): the still button art is used -->
 <script>/* long press: no context menu or callout on the game (form fields excepted) */document.addEventListener("contextmenu",function(e){var t=e.target;if(!(t&&t.closest&&t.closest("input,textarea,select")))e.preventDefault();},{capture:true});document.addEventListener("dragstart",function(e){e.preventDefault();},{capture:true});</script>
 </body></html>
