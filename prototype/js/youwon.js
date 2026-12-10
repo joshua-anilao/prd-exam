@@ -1,5 +1,5 @@
 // "YOU HAVE WON" full-screen screen shown when free spins end (replaces WB.screens.fsTotal).
-// Art: assets/win/you-have-won.mp4 (YW9 loop, 5s, start = end frame so it loops seamlessly); falls back to you-have-won.png.
+// Art: assets/win/you-have-won.mp4 (YW9 loop, 5s, start = end frame so it loops seamlessly); falls back to you-have-won.webp.
 // The plaque in the art is blank; the amount is drawn on it with the gold number atlas (WB.numHTML).
 // Also replaces WB.screens.fsIntro (Free Spins intro, art assets/win/fs-intro.mp4). Sequence (You Have Won): white flash -> art zooms in -> plaque glow -> amount pops in and counts up -> coin burst -> "TAP TO COLLECT".
 (function (g) {
@@ -32,7 +32,7 @@
   function build() {
     const stage = document.getElementById('stage') || document.body;
     root = document.createElement('div'); root.id = 'ywn';
-    root.innerHTML = `<video class="art" muted playsinline loop preload="auto" data-src="assets/win/you-have-won.mp4"></video><img class="art" src="assets/win/you-have-won.png" alt="" style="display:none"><div class="glow"></div><div class="amt"></div><div class="fl"></div><div class="tap">TAP TO COLLECT</div>`;
+    root.innerHTML = `<video class="art" muted playsinline loop preload="auto" data-src="assets/win/you-have-won.mp4"></video><img class="art" src="assets/win/you-have-won.webp" alt="" style="display:none"><div class="glow"></div><div class="amt"></div><div class="fl"></div><div class="tap">TAP TO COLLECT</div>`;
     stage.appendChild(root);
     vid = root.querySelector('video'); vid.setAttribute('webkit-playsinline', ''); { const u = vid.getAttribute('data-src'); WBV.set(vid, u); } img = root.querySelector('img'); amt = root.querySelector('.amt');
     vid.onerror = () => { if (!vid.src || (vid.error && vid.error.code === 1)) return; if (!vid._rt) { vid._rt = 1; WBV.set(vid, vid.getAttribute('data-src')); return; } useImg = true; vid.style.display = 'none'; img.style.display = 'block'; };
@@ -48,7 +48,7 @@
     const W = host.clientWidth, H = host.clientHeight, cx = W / 2, cy = H * fy;
     const srcs = ['coin0', 'coin1', 'coin2', 'coin3', 'coin0', 'coin2', 'bill0', 'bill1', 'conf_red', 'conf_star', 'conf_ribbon', 'sparkle'];
     for (let i = 0; i < 34; i++) {
-      const el = document.createElement('img'); el.className = 'bz'; el.src = `assets/win/fx/${srcs[i % srcs.length]}.png`;
+      const el = document.createElement('img'); el.className = 'bz'; el.src = `assets/win/fx/${srcs[i % srcs.length]}.webp`;
       const sz = 22 + Math.random() * 26; el.style.width = sz + 'px'; host.appendChild(el);
       let x = cx + (Math.random() - .5) * 120, y = cy, vx = (Math.random() - .5) * 14, vy = -6 - Math.random() * 12, r = Math.random() * 360, vr = (Math.random() - .5) * 20, t = 0;
       (function step() { t++; vy += .45; x += vx; y += vy; r += vr; el.style.transform = `translate(${x - sz / 2}px,${y - sz / 2}px) rotate(${r}deg)`; el.style.opacity = Math.max(0, 1 - t / 90);
@@ -74,12 +74,15 @@
       await countUp(money, turbo ? 800 : 2800, skip);                    // 3. count up (tap skips)
       draw(money); root.className = 'go num done';              // 4. bump + coin burst + TAP TO COLLECT
       ready = true; setTimeout(() => { if (root.style.display === 'block') close(); }, turbo ? 1200 : 2800);   // closes by itself
-      function close() { if (WB.fsEndEarly) { const f = WB.fsEndEarly; WB.fsEndEarly = null; f(); } root.onclick = null; root.style.transition = 'opacity .5s'; root.style.opacity = 0;
-        setTimeout(() => { root.style.display = 'none'; root.style.transition = ''; root.className = ''; try { vid.pause(); } catch (e) {} WB.fullCover = 0; res(); }, 520); }
+      let closed = false;
+      function close() { if (closed) return; closed = true; if (WB.fsEndEarly) { const f = WB.fsEndEarly; WB.fsEndEarly = null; f(); } root.onclick = null;
+        // the game behind is back in normal (blue) mode and redrawn BEFORE this screen starts fading (Josh, Dec 10 7:45 PM): drawing was skipped while fullCover was set
+        WB.fullCover = 0; requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => { root.style.transition = 'opacity .5s'; root.style.opacity = 0;
+        setTimeout(() => { root.style.display = 'none'; root.style.transition = ''; root.className = ''; try { vid.pause(); } catch (e) {} res(); }, 520); }))); }
     });
   };
   // ---- Free Spins intro ("CONGRATS / FREE GAME / <n> / FREE SPIN"), replaces WB.screens.fsIntro ----
-  // Art: assets/win/fs-intro.mp4 (FSI-A loop, 5s, start = end frame); falls back to fs-intro.png. The count spot in the art is empty.
+  // Art: assets/win/fs-intro.mp4 (FSI-A loop, 5s, start = end frame); falls back to fs-intro.webp. The count spot in the art is empty.
   const FS_Y = 0.405, FS_H = 150;
   const css2 = `
 #fsi{position:absolute;inset:0;z-index:40;display:none;overflow:hidden;background:#3a2408;cursor:pointer}
@@ -100,7 +103,7 @@
   function buildFs() {
     const stage = document.getElementById('stage') || document.body;
     fr = document.createElement('div'); fr.id = 'fsi';
-    fr.innerHTML = `<video class="art" muted playsinline loop preload="auto" data-src="assets/win/fs-intro.mp4"></video><img class="art" src="assets/win/fs-intro.png" alt="" style="display:none"><div class="cnt"></div><div class="fl"></div><div class="tap">TAP TO START</div>`;
+    fr.innerHTML = `<video class="art" muted playsinline loop preload="auto" data-src="assets/win/fs-intro.mp4"></video><img class="art" src="assets/win/fs-intro.webp" alt="" style="display:none"><div class="cnt"></div><div class="fl"></div><div class="tap">TAP TO START</div>`;
     stage.appendChild(fr); fv = fr.querySelector('video'); fv.setAttribute('webkit-playsinline', ''); { const u = fv.getAttribute('data-src'); WBV.set(fv, u); } fimg = fr.querySelector('img'); fcnt = fr.querySelector('.cnt');
     fv.onerror = () => { if (!fv.src || (fv.error && fv.error.code === 1)) return; if (!fv._rt) { fv._rt = 1; WBV.set(fv, fv.getAttribute('data-src')); return; } fUseImg = true; fv.style.display = 'none'; fimg.style.display = 'block'; };
   }

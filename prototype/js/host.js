@@ -22,8 +22,8 @@
 
   // ---- backdrop (stage with bunting, lights and a crowd)
   const BULBS = [[100,50],[106,61],[111,80],[111,140],[111,147],[111,161],[112,87],[112,93],[112,100],[112,106],[112,113],[112,120],[124,62],[124,160],[125,101],[125,107],[125,114],[125,120],[125,127],[125,134],[125,140],[129,72],[131,77],[134,87],[135,92],[136,98],[137,104],[137,110],[137,116],[137,122],[137,128],[137,134],[137,140],[137,159],[185,45],[224,29],[244,50],[302,72],[305,76],[307,39],[371,104],[371,128],[371,153],[371,159],[372,93],[375,82],[383,95],[383,101],[383,107],[383,114],[383,120],[383,127],[383,140],[383,147],[383,160],[384,88],[385,82],[387,76],[396,80],[396,93],[396,100],[396,106],[396,113],[396,120],[397,154],[397,161],[399,67],[408,50]];
-  const LOGOB = window.WB_loadImg ? WB_loadImg('assets/art/ui/logo.png') : Object.assign(new Image(), { src: 'assets/art/ui/logo.png' });
-  const BG = new Image(); let bgOk = false; BG.onload = () => { bgOk = true; }; BG.src = 'assets/bg/stage-blur.jpg';
+  const LOGOB = window.WB_loadImg ? WB_loadImg('assets/art/ui/logo.webp') : Object.assign(new Image(), { src: 'assets/art/ui/logo.webp' });
+  const BG = new Image(); let bgOk = false; BG.onload = () => { bgOk = true; }; BG.src = 'assets/bg/stage-blur.webp';
   const BEAMS = [[44, '#ff4d6d', 0], [118, '#4dd2ff', 1.3], [196, '#ffd24d', 2.4], [316, '#b86bff', .7], [394, '#5dff9a', 1.9], [468, '#ff8a3d', 3.1]];
   const SPK = Array.from({ length: 26 }, (_, i) => ({ x: (i * 97) % 512, y: (i * 53) % 200, r: 1 + (i % 4) * .8, ph: i * 1.7, sp: .2 + (i % 5) * .08 }));
   const mkGlow = () => { const GLOW = document.createElement('canvas'); GLOW.width = GLOW.height = 32; { const g = GLOW.getContext('2d'), rg = g.createRadialGradient(16, 16, 0, 16, 16, 16); rg.addColorStop(0, 'rgba(255,240,170,1)'); rg.addColorStop(.4, 'rgba(255,200,70,.55)'); rg.addColorStop(1, 'rgba(255,170,40,0)'); g.fillStyle = rg; g.fillRect(0, 0, 32, 32); } return GLOW; }; let GLOW = mkGlow();
@@ -31,7 +31,7 @@
   const mkSPR = () => (() => { const mk = (r, c0, c1) => { const c = document.createElement('canvas'); c.width = c.height = 72; const g = c.getContext('2d'); g.scale(4, 4); const rg = g.createRadialGradient(9, 9, 0, 9, 9, r); rg.addColorStop(0, c0); rg.addColorStop(1, c1); g.fillStyle = rg; g.fillRect(0, 0, 18, 18); return c; };
     return { on: mk(9, 'rgba(255,240,170,.95)', 'rgba(255,180,60,0)'), off: mk(5, 'rgba(255,200,90,.35)', 'rgba(255,180,60,0)'), spk: mk(9, 'rgba(255,240,200,.9)', 'rgba(255,200,120,0)') }; })(); let SPR = mkSPR();
   // iPhone can drop the pixels of offscreen canvases under memory pressure (after big videos): rebuild every cached sprite/layer
-  H.purge = () => { H._wc = null; H._wck = ""; GLOW = mkGlow(); SPR = mkSPR(); H._bgc = null; H._logo = null; H._bd = null; V.lastT = -1; };
+  H.purge = () => { H._wc = null; H._wck = ""; H._wcOk = ""; H._wcBadT = 0; GLOW = mkGlow(); SPR = mkSPR(); H._bgc = null; H._logo = null; H._bd = null; V.lastT = -1; };
   function archBulbs(ctx, t, party) {
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     const sp = party ? 130 : 230;
@@ -133,8 +133,9 @@
   }
 
   // ---- wheel: segment s sits at angle (s - pos) * 30deg, 0deg = pointer on the right, higher steps below
-  const WIMG = window.WB_loadImg ? WB_loadImg('assets/art/ui/wheel-blank.png') : Object.assign(new Image(), { src: 'assets/art/ui/wheel-blank.png' });
-  const WIMGG = window.WB_loadImg ? WB_loadImg('assets/art/ui/wheel-blank-gold.png') : Object.assign(new Image(), { src: 'assets/art/ui/wheel-blank-gold.png' }); // scatter / free-spins wheel: gold and orange
+  const WIMG = window.WB_loadImg ? WB_loadImg('assets/art/ui/wheel-blank.webp') : Object.assign(new Image(), { src: 'assets/art/ui/wheel-blank.webp' });
+  const WIMGG = window.WB_loadImg ? WB_loadImg('assets/art/ui/wheel-blank-gold.webp') : Object.assign(new Image(), { src: 'assets/art/ui/wheel-blank-gold.webp' }); // scatter / free-spins wheel: gold and orange
+  H.wheelImgs = [WIMG, WIMGG]; // the loading screen waits until these are decoded and the wheel has been drawn once (Josh, Dec 10: wheel showed late on iPhone)
   function wheel(ctx0, st, t) { let ctx = ctx0;
     const cx = 8, cy = 120, R = 158, seg = 30 * D2R, pos = st.pos || 0, fs = st.fs;
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 512, 217); ctx.clip();
@@ -165,8 +166,13 @@
     else { // wheel at rest: the face (art, wedges, labels with their text shadows) is drawn once into a cache and reused until something on it changes
       const dp = ctx0.getTransform ? ctx0.getTransform().a : 2, labs = []; for (let s = Math.floor(pos) - 5; s <= Math.floor(pos) + 6; s++) labs.push(st.lab ? st.lab(s) : '');
       const key = [pos.toFixed(4), spin.toFixed(4), fs ? 1 : 0, art ? WI.src : '', hlF, dp.toFixed(2), labs.join(',')].join('|');
+      if (H._wcBadT && t - H._wcBadT > 300) { H._wcBadT = 0; H._wck = ''; } // the wheel picture did not land in the cache last time: try again
       if (!H._wc || H._wck !== key) { const c = H._wc || (H._wc = document.createElement('canvas')), W2 = Math.round(512 * dp), H2 = Math.round(220 * dp); if (c.width !== W2 || c.height !== H2) { c.width = W2; c.height = H2; }
-        const g = c.getContext('2d'); g.setTransform(dp, 0, 0, dp, 0, 0); g.clearRect(0, 0, 512, 220); g.save(); g.translate(cx, cy); g.scale(1.1, 1.1); g.translate(-cx, -cy); ctx = g; body(spin); ctx = ctx0; g.restore(); H._wck = key; }
+        const g = c.getContext('2d'); g.setTransform(dp, 0, 0, dp, 0, 0); g.clearRect(0, 0, 512, 220); g.save(); g.translate(cx, cy); g.scale(1.1, 1.1); g.translate(-cx, -cy); ctx = g; body(spin); ctx = ctx0; g.restore(); H._wck = key;
+        /* iPhone (Josh, Dec 10 7:28 PM): the wheel opened with only its numbers, the disc picture missing, and stayed that way while the wheel was still.
+           Self-check: read one pixel on the disc's outer ring (always opaque in both wheel pictures); if it is empty, redraw in 300 ms until the picture shows */
+        const okK = WI.src + '|' + W2; if (art && H._wcOk !== okK) { let a = 255; try { a = g.getImageData(Math.round((cx + 1.1 * R * Math.cos(.35)) * dp), Math.round((cy + 1.1 * R * Math.sin(.35)) * dp), 1, 1).data[3]; } catch (e) {}
+          if (a < 20) { H._wcBadT = t; H._wcMiss = (H._wcMiss || 0) + 1; if (WI.decode) WI.decode().catch(() => {}); } else H._wcOk = okK; } }
       ctx.save(); ctx.translate(cx, cy); ctx.scale(1 / 1.1, 1 / 1.1); ctx.translate(-cx, -cy); ctx.drawImage(H._wc, 0, 0, 512, 220); ctx.restore(); }
     // current multiplier: gold glow pulsing round the highlighted wedge and a light band sweeping across it
     if (hlF) { const s0 = Math.round(pos), a0 = H.dir * (s0 - pos) * seg, nr = Math.max(0, 1 - Math.abs(s0 - pos)); if (nr > .85 && art) { ctx.save();

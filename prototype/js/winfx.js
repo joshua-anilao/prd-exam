@@ -89,7 +89,7 @@ html.wbv #wfx.t2 .rays.r2{opacity:.5;animation:wfxspin 11s linear infinite rever
     // iPhone/Safari: one continuous clip (Big | Mega | Super back to back, 5.17 s each, keyframe at each start) in one player,
     // so a tier change never swaps or reloads a video; it just keeps playing (or seeks to the tier start in turbo)
     // a second copy pre-sped to the Big->Mega->Super chain speed (x1.82) plays at rate 1, so the phone never decodes faster than normal
-    if (WBV.on) { iosV = mkVid('win-all'); iosF = mkVid('win-all-f'); TIER.forEach((t, i) => { clips[t.clip] = iosV; const im = new Image(); im.src = 'assets/win/' + t.clip + '.png'; iosV['_st' + i] = iosF['_st' + i] = im; }); iosV.loop = iosF.loop = false; }
+    if (WBV.on) { iosV = mkVid('win-all'); iosF = mkVid('win-all-f'); TIER.forEach((t, i) => { clips[t.clip] = iosV; const im = new Image(); im.src = 'assets/win/' + t.clip + '.webp'; iosV['_st' + i] = iosF['_st' + i] = im; }); iosV.loop = iosF.loop = false; }
     else for (const t of TIER) clips[t.clip] = mkVid(t.clip);
   }
   function mkVid(name) {
@@ -97,12 +97,12 @@ html.wbv #wfx.t2 .rays.r2{opacity:.5;animation:wfxspin 11s linear infinite rever
     v.onerror = () => { if (!v.src || (v.error && v.error.code === 1)) return; if (!v._rt) { v._rt = 1; WBV.set(v, 'assets/win/' + (v._cur || name) + '.mp4'); return; } v.dataset.bad = 1; }; // one retry before the still image
     v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1'; document.body.appendChild(v); // attached, so iOS keeps decoding frames
     WBV.set(v, 'assets/win/' + name + '.mp4');
-    if (!/^win-all/.test(name)) { const im = new Image(); im.src = 'assets/win/' + name + '.png'; v._still = v._still0 = im; } // fallback still until the loop exists (the combined iPhone clips use the per-tier stills _st0.._st2 instead)
+    if (!/^win-all/.test(name)) { const im = new Image(); im.src = 'assets/win/' + name + '.webp'; v._still = v._still0 = im; } // fallback still until the loop exists (the combined iPhone clips use the per-tier stills _st0.._st2 instead)
     return v;
   }
   const SEG = 124 / 24; let curSEG = SEG, iosV = null, iosF = null; // one tier segment of win-all.mp4 (win-all-f.mp4: SEG x .55)
   WB._wfxVid = () => vid; // for tests
-  function mkStill(name) { WBV.get('assets/win/' + name + '.mp4'); const im = new Image(); im.src = 'assets/win/' + name + '.png'; return { _still: im }; }
+  function mkStill(name) { WBV.get('assets/win/' + name + '.mp4'); const im = new Image(); im.src = 'assets/win/' + name + '.webp'; return { _still: im }; }
   let vid = null;
   function setClip(i) { const v = clips[TIER[i].clip]; [hcv0, wGK && wGK.cv].forEach(c => { if (c) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } }); if (vid && vid !== v) vid.pause();
     v._upT = performance.now(); // grace period for the stall check in drawHost
@@ -124,7 +124,7 @@ html.wbv #wfx.t2 .rays.r2{opacity:.5;animation:wfxspin 11s linear infinite rever
     const f = root.querySelector('.flash'); f.classList.remove('go', 'soft'); void f.offsetWidth; if (Math.random() < .3) f.classList.add('soft');
   }
   // Pixar-style sprites cut from the approved sheet (assets/win/fx); code-drawn shapes stay as fallback
-  const SP = {}; ['coin0','coin1','coin2','coin3','bill0','bill1','bill2','bills','conf_red','conf_ribbon','conf_star','conf_green','sparkle','streamer'].forEach(n => { const im = new Image(); im.src = 'assets/win/fx/' + n + '.png'; SP[n] = im; });
+  const SP = {}; ['coin0','coin1','coin2','coin3','bill0','bill1','bill2','bills','conf_red','conf_ribbon','conf_star','conf_green','sparkle','streamer'].forEach(n => { const im = new Image(); im.src = 'assets/win/fx/' + n + '.webp'; SP[n] = im; });
   const ok = im => im && im.complete && im.naturalWidth;
   const CONF = ['conf_red', 'conf_green', 'conf_star', 'conf_ribbon', 'streamer', 'sparkle', 'conf_red', 'conf_green'];
   function sprite(im, p, w, sx, sy) { const h = w * im.naturalHeight / im.naturalWidth; pcx.save(); pcx.translate(p.x, p.y); pcx.rotate(p.r || 0); pcx.scale(sx, sy); pcx.drawImage(im, -w / 2, -h / 2, w, h); pcx.restore(); }

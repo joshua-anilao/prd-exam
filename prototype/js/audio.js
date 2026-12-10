@@ -23,7 +23,7 @@
     start() { B.want = true; if (!B.ctx) { try { B.ctx = new (g.AudioContext || g.webkitAudioContext)(); } catch (e) { return; } }
       if (B.ctx.state === 'suspended') B.ctx.resume();
       if (!B.gain) { B.gain = B.ctx.createGain(); B.gain.gain.value = WB.soundOn ? B.level : 0; B.gain.connect(B.ctx.destination); }
-      if (!B.loading) { B.loading = true; Object.keys(B.files).forEach(k => fetch(B.files[k][0]).then(r => r.arrayBuffer()).then(ab => new Promise((ok, no) => B.ctx.decodeAudioData(ab, ok, no))).then(b => { B.tr[k] = { buf: b, g: null, src: null }; B.swap(true); }).catch(() => { (WB.sxErr = WB.sxErr || []).push('bgm-' + k); })); }
+      if (!B.loading) { B.loading = true; Object.keys(B.files).forEach(k => WB_ab(B.files[k][0]).then(ab => new Promise((ok, no) => B.ctx.decodeAudioData(ab, ok, no))).then(b => { B.tr[k] = { buf: b, g: null, src: null }; B.swap(true); }).catch(() => { (WB.sxErr = WB.sxErr || []).push('bgm-' + k); })); }
       else B.swap(true); if (!B.timer) B.timer = setInterval(() => B.swap(), 250); },
     // make the track for the current mode the audible one (crossfade ~1 s)
     swap(force) { if (!B.ctx || !B.gain) return; const m = B.mode(); if (!force && m === B.cur) return; const t = B.tr[m]; if (!t) return;
@@ -41,7 +41,7 @@
     'whistle': [-11.7, -.2, -19], 'multiplier-up': [-19.7, -2.5, -20], 'multiplier-combine': [-19.7, -.8, -20], 'money-reveal': [-30.7, -10.5, -24], 'total-flies': [-26.8, -5.4, -13],
     'reel-stop': [-28, -1.6, -37], 'reel-spin': [-40, -16, -38], 'scatter-land': [-23, -1.6, -20], 'mega-win': [-23.7, -4.7, -20], 'big-win': [-19.1, -1.5, -20],
     'super-mega': [-18.4, -1.3, -20], 'button': [-22.8, -1.1, -24], 'coin-count': [-19.3, 0, -24], 'voice-panalo': [-21, -6.8, -19], 'voice-ang-galing': [-22.3, -6, -19], 'voice-swerte': [-21.8, -3.8, -19], 'scatter-time': [-21.2, -5.3, -18], 'total-win-land': [-22.4, -.6, -18], 'voice-taasan-pa': [-21.1, -3.7, -19], 'voice-isa': [-22.3, -5.6, -19], 'voice-dalawa': [-19.7, -4.2, -19], 'voice-tatlo': [-19.4, -3.7, -19], 'voice-naku-isa-pa': [-20.8, -2.9, -19] },
-    load() { if (SX.loading || !B.ctx) return; SX.loading = true; Object.keys(SX.defs).forEach(n => fetch('assets/audio/sfx/' + n + '.mp3').then(r => r.arrayBuffer()).then(ab => new Promise((ok, no) => B.ctx.decodeAudioData(ab, ok, no))).then(b => { SX.buf[n] = b; }).catch(e => { (WB.sxErr = WB.sxErr || []).push(n); try { SX.el = SX.el || {}; SX.el[n] = new Audio('assets/audio/sfx/' + n + '.mp3'); } catch (e2) {} })); },
+    load() { if (SX.loading || !B.ctx) return; SX.loading = true; Object.keys(SX.defs).forEach(n => WB_ab('assets/audio/sfx/' + n + '.mp3').then(ab => new Promise((ok, no) => B.ctx.decodeAudioData(ab, ok, no))).then(b => { SX.buf[n] = b; }).catch(e => { (WB.sxErr = WB.sxErr || []).push(n); try { SX.el = SX.el || {}; SX.el[n] = new Audio('assets/audio/sfx/' + n + '.mp3'); } catch (e2) {} })); },
     gain(n) { const d = SX.defs[n]; return Math.pow(10, (d[2] - d[0]) / 20); },
     bus() { if (!SX._bus) { const c = B.ctx.createDynamicsCompressor(); c.threshold.value = -4; c.knee.value = 0; c.ratio.value = 20; c.attack.value = .001; c.release.value = .08; c.connect(B.ctx.destination); SX._bus = c; } return SX._bus; },
     play(n, loop) { if (!WB.soundOn || (WB._audioAway && WB._audioAway())) return null; if (SX.el && SX.el[n] && !SX.buf[n]) { try { const a = SX.el[n]; a.currentTime = 0; a.loop = !!loop; a.volume = Math.min(1, SX.gain(n)); a.play().catch(() => {}); return { g: { gain: { setTargetAtTime() { a.volume = 0; } } }, stop() { a.pause(); } }; } catch (e) { return null; } } if (!B.ctx || !SX.buf[n]) return null; if (B.ctx.state === 'suspended') B.ctx.resume();
@@ -72,7 +72,7 @@
   // opening host line when the player first enters the game (HTMLAudio so it is ready before the first tap)
   // enter sound through Web Audio too: an <audio> element on iPhone switches the audio session and could leave the Web Audio sounds silent afterwards
   S0.enter = () => { if (!WB.soundOn || !B.ctx) return; const go = b => { try { const s = B.ctx.createBufferSource(); s.buffer = b; s.connect(B.ctx.destination); s.start(0); B.duck(true); clearTimeout(S0._ed); S0._ed = setTimeout(() => B.duck(false), 2500); } catch (e) {} };
-    if (SX.buf['enter-game']) return go(SX.buf['enter-game']); fetch('assets/audio/sfx/enter-game.mp3').then(r => r.arrayBuffer()).then(ab => new Promise((ok, no) => B.ctx.decodeAudioData(ab, ok, no))).then(b => { SX.buf['enter-game'] = b; go(b); }).catch(() => {}); };
+    if (SX.buf['enter-game']) return go(SX.buf['enter-game']); WB_ab('assets/audio/sfx/enter-game.mp3').then(ab => new Promise((ok, no) => B.ctx.decodeAudioData(ab, ok, no))).then(b => { SX.buf['enter-game'] = b; go(b); }).catch(() => {}); };
   // iPhone: play game audio as 'playback' (Safari's default for Web Audio is 'ambient', which the silent switch mutes), and wake the context if iOS suspends or interrupts it
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   // iPhone silent switch: Safari mutes Web Audio unless a normal media element is playing. A silent looping <audio> started on the first tap
@@ -92,4 +92,8 @@
   // host cheer on a made match: random line, never the same twice in a row, never over itself
   S0.cheer = () => { if (S0._cheer && performance.now() - S0._cheerT < 1500) return; const L = ['voice-panalo', 'voice-ang-galing', 'voice-swerte'].filter(n => n !== S0._cheerLast); const n = L[Math.floor(Math.random() * L.length)]; if (!SX.buf[n]) return; S0._cheerLast = n; S0._cheerT = performance.now(); S0._cheer = SX.play(n); };
   g.addEventListener('pointerdown', e => { const b = e.target && e.target.closest && e.target.closest('button'); if (b && !b.disabled) S0.button(); }, true);
+  // music and sound files are downloaded during the loading screen (decoding still waits for the first tap, which iPhone requires),
+  // so nothing heavy downloads after GET STARTED (Josh, Dec 10: core UI felt slow right after entering)
+  { const urls = Object.keys(B.files).map(k => B.files[k][0]).concat(Object.keys(SX.defs).map(n => 'assets/audio/sfx/' + n + '.mp3'), ['assets/audio/sfx/enter-game.mp3']);
+    (g.WB_LOAD_WAIT = g.WB_LOAD_WAIT || []).push(Promise.all(urls.map(u => WB_ab(u).catch(() => {})))); }
 })(typeof globalThis !== 'undefined' ? globalThis : window);

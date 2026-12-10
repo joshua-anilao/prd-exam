@@ -71,8 +71,8 @@
   if (/[?&]diag=1/.test(location.search) || (function(k){try{return !!localStorage[k]}catch(e){return false}})('wb_diag')) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:2px;top:2px;z-index:99999;font:10px/1.25 monospace;color:#0f0;background:rgba(0,0,0,.65);padding:3px 5px;pointer-events:none;white-space:pre;max-width:96vw'; document.body.appendChild(d);
     const gk = k => k === undefined ? '-' : !k ? 'none' : k.bad ? 'BAD' : k.lost ? 'LOST' : k.ok ? 'ok' : 'chk';
     setInterval(() => { const V = WB.host && WB.host.v || {}, vs = (window.WBV && WBV.all || []).map(v => (v.paused ? 'p' : 'P') + v.readyState + (v.error ? 'E' : '')).join(' ');
-      d.textContent = `fps ${(1000 / (_fa || 16)).toFixed(0)} drawn ${_dps}  js ${(WB._jsMs || 0).toFixed(1)}ms (host ${(WB._hostMs || 0).toFixed(1)})  lite ${WB.lite | 0}  q ${WB.q | 0} x${dpr}${WB._aqLog ? ' (' + WB._aqLog.trim() + ')' : ''}  busy ${WB.fxBusy | 0}  cover ${WB.fullCover ? 1 : 0}\nhost ${V.gpu ? 'gpu' : 'cpu'} ${gk(V.gk)} re${V.gkRe | 0} err${V.err ? 1 : 0}  win ${gk(WB._wfxGK && WB._wfxGK())}  purges ${WB._purges | 0}\nvid ${vs}`; }, 500); }
-  setInterval(() => { if (!stKey || document.hidden) return; try { const a = stx.getImageData(4, 4, 1, 1).data[3], b = stx.getImageData(stc.width >> 1, stc.height - 6, 1, 1).data[3]; if (a === 0 || b === 0) WB.purgeCaches(); } catch (e) { WB.purgeCaches(); } }, 2000);
+      d.textContent = `fps ${(1000 / (_fa || 16)).toFixed(0)} drawn ${_dps}  js ${(WB._jsMs || 0).toFixed(1)}ms (host ${(WB._hostMs || 0).toFixed(1)})  lite ${WB.lite | 0}  q ${WB.q | 0} x${dpr}${WB._aqLog ? ' (' + WB._aqLog.trim() + ')' : ''}  wheelRetry ${(WB.host && WB.host._wcMiss) | 0}  busy ${WB.fxBusy | 0}  cover ${WB.fullCover ? 1 : 0}\nhost ${V.gpu ? 'gpu' : 'cpu'} ${gk(V.gk)} re${V.gkRe | 0} err${V.err ? 1 : 0}  win ${gk(WB._wfxGK && WB._wfxGK())}  purges ${WB._purges | 0}\nvid ${vs}`; }, 500); }
+  setInterval(() => { if (!stKey || document.hidden) return; try { const a = stx.getImageData(4, 4, 1, 1).data[3], b = stx.getImageData(stc.width >> 1, stc.height - 6, 1, 1).data[3]; if (a === 0 || b === 0) WB.purgeCaches(); } catch (e) { WB.purgeCaches(); } if (WB.barFrameCheck && !document.hidden) { const bn = $('banner'), c = $('bfc'); if (bn && c && bn.classList.contains('bfok') && (!WB.barFrameCheck() || Math.abs(c.width / Math.min(3, window.devicePixelRatio || 1) - bn.offsetWidth) > 2)) WB.barFrameRedraw(); } }, 2000); // message bar frame: redraw if iOS blanked it or the bar changed size
   // win glow behind a highlighted symbol: the same 26px shadow, rendered once per symbol instead of a live shadowBlur every frame (slow on phones)
   const glowC = {}; function glowSprite(sym, gold) { const k = sym + '|' + (gold ? 1 : 0); if (glowC[k]) return glowC[k]; const c = document.createElement('canvas'), S = 2; c.width = c.height = (CELL + 60) * S; const g = c.getContext('2d'); g.scale(S, S); g.shadowColor = 'rgba(255,220,100,.95)'; g.shadowBlur = 26 * S / dpr; WB.skin.drawSymbol(g, sym, 30, 30, CELL, gold, 0); return (glowC[k] = c); } WB._glowSprite = glowSprite;
   function frame(t) {
@@ -139,7 +139,7 @@
   const flyers = [];
   // very light confetti from the existing win-fx sprites: a few pieces drift down over the reels
   const CF = ['conf_green', 'conf_red', 'conf_ribbon', 'conf_star'];
-  WB.confetti = (n, x0, y0, amb) => { const st = $('stage'); if (!st) return; for (let i = 0; i < n; i++) { const im = new Image(); im.src = 'assets/win/fx/' + CF[(Math.random() * CF.length) | 0] + '.png'; const sc = (amb ? .3 : .45) + Math.random() * .2, x = (x0 === undefined ? 40 + Math.random() * 430 : x0 + (Math.random() - .5) * 120), y = (y0 === undefined ? (amb ? 0 : 215) : y0) + Math.random() * 30;
+  WB.confetti = (n, x0, y0, amb) => { const st = $('stage'); if (!st) return; for (let i = 0; i < n; i++) { const im = new Image(); im.src = 'assets/win/fx/' + CF[(Math.random() * CF.length) | 0] + '.webp'; const sc = (amb ? .3 : .45) + Math.random() * .2, x = (x0 === undefined ? 40 + Math.random() * 430 : x0 + (Math.random() - .5) * 120), y = (y0 === undefined ? (amb ? 0 : 215) : y0) + Math.random() * 30;
       im.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${im.width || 50}px;pointer-events:none;z-index:8;transform-origin:50% 50%`; im.draggable = false; st.appendChild(im);
       const dur = amb ? 3200 + Math.random() * 1500 : (S.turbo ? 700 : 1300) + Math.random() * 500, dx = (Math.random() - .5) * 90, dy = amb ? 520 + Math.random() * 160 : 190 + Math.random() * 140, r = (Math.random() - .5) * 700;
       im.animate([{ transform: `translate(0,0) scale(${sc}) rotate(0deg)`, opacity: 0 }, { opacity: 1, offset: .12 }, { transform: `translate(${dx}px,${dy}px) scale(${sc}) rotate(${r}deg)`, opacity: 0 }], { duration: dur, easing: 'ease-in', fill: 'forwards' }).finished.then(() => im.remove(), () => im.remove()); } };
@@ -162,6 +162,29 @@
     WB.whiteFlashOut = ms => new Promise(r => { const e = mk(); e.style.transition = `opacity ${ms}ms ease-out`; e.style.opacity = 0; setTimeout(r, ms); }); }
   function modal(html, btn) { return new Promise(res => { const m = $('modal'); m.innerHTML = html + (btn ? `<button class="gbtn pink" id="mbtn" style="margin-top:6px">${btn}</button>` : ''); m.style.display = 'flex'; if (btn) $('mbtn').onclick = () => { m.style.display = 'none'; res(); }; else res(m); }); }
 
+  /* Message bar frame (Josh, Dec 10 7:37 PM: on iPhone the bar under the reels opened without its gold frame; the frame was a CSS border-image that
+     Safari painted late). Now the frame picture is drawn once into a canvas inside the bar, checked by reading one pixel, and redrawn every 300 ms
+     until it is really there; the CSS frame stays as the fallback until then. */
+  (function barFrame() {
+    const bn = $('banner'); if (!bn) return; const cv = document.createElement('canvas'); cv.id = 'bfc'; bn.insertBefore(cv, bn.firstChild);
+    const im = window.WB_loadImg ? WB_loadImg('assets/art/ui/fsbar.webp') : Object.assign(new Image(), { src: 'assets/art/ui/fsbar.webp' });
+    let tries = 0;
+    const draw = () => {
+      if (!(im.complete && im.naturalWidth > 0)) { if (++tries < 60) setTimeout(draw, 300); return; }
+      const W = bn.offsetWidth || 512, Hh = bn.offsetHeight || 54, r = Math.min(3, window.devicePixelRatio || 1);
+      cv.width = Math.round(W * r); cv.height = Math.round(Hh * r); const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, Hh);
+      const iw = im.naturalWidth, ih = im.naturalHeight, sT = 14, sL = 20, dT = 15, dL = 20, smw = iw - 2 * sL, smh = ih - 2 * sT, mw = W - 2 * dL, mh = Hh - 2 * dT;
+      const n = Math.max(1, Math.round(mw / (smw * dT / sT))), tw = mw / n, n2 = Math.max(1, Math.round(mh / (smh * dL / sL))), th = mh / n2; // CSS "round": whole tiles only
+      g.drawImage(im, 0, 0, sL, sT, 0, 0, dL, dT); g.drawImage(im, iw - sL, 0, sL, sT, W - dL, 0, dL, dT); g.drawImage(im, 0, ih - sT, sL, sT, 0, Hh - dT, dL, dT); g.drawImage(im, iw - sL, ih - sT, sL, sT, W - dL, Hh - dT, dL, dT);
+      for (let i = 0; i < n; i++) { const x = dL + i * tw; g.drawImage(im, sL, 0, smw, sT, x, 0, tw + .5, dT); g.drawImage(im, sL, ih - sT, smw, sT, x, Hh - dT, tw + .5, dT); for (let j = 0; j < n2; j++) g.drawImage(im, sL, sT, smw, smh, x, dT + j * th, tw + .5, th + .5); }
+      for (let j = 0; j < n2; j++) { const y = dT + j * th; g.drawImage(im, 0, sT, sL, smh, 0, y, dL, th + .5); g.drawImage(im, iw - sL, sT, sL, smh, W - dL, y, dL, th + .5); }
+      let a = 255; try { a = g.getImageData(Math.round(W / 2 * r), Math.round(7 * r), 1, 1).data[3]; } catch (e) {}
+      if (a > 200) { bn.classList.add('bfok'); WB._barTries = tries; } else { bn.classList.remove('bfok'); WB._barTries = ++tries; if (im.decode) im.decode().catch(() => {}); if (tries < 60) setTimeout(draw, 300); }
+    };
+    if (im.complete && im.naturalWidth > 0) draw(); else im.addEventListener('load', draw);
+    WB.barFrameCheck = () => { if (!bn.classList.contains('bfok')) return false; try { return cv.getContext('2d').getImageData(cv.width >> 1, Math.round(7 * cv.height / (bn.offsetHeight || 54)), 1, 1).data[3] > 200; } catch (e) { return true; } };
+    WB.barFrameRedraw = () => { tries = 0; draw(); };
+  })();
   // ----- top banner (scrolling notification) -----
   const MSGS = ['WIN UP TO 1,024 WAYS!', 'THE MULTIPLIER GROWS WITH EVERY WIN!', 'GOLD FRAMED SYMBOLS TURN WILD!', 'GOLD FRAMES ON REEL 3 IN EVERY FREE SPIN!'];
   let mi = 0, mqToken = 0; const bt = $('btxt'); const wait = ms => new Promise(r => setTimeout(r, ms));

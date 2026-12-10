@@ -3,8 +3,8 @@
   const WB = g.WB = g.WB || {}, A = WB.art = { ok: false, useBorder: true }; // useBorder: gold sliced border (unlit studs) with the lights drawn in code
   const base = 'assets/art/', syms = {}, imgs = {};
   const load = (src) => g.WB_loadImg ? g.WB_loadImg(src) : Object.assign(new Image(), { src }); // retries on error (index.html)
-  ['A', 'K', 'Q', 'J', 'T', 'P1', 'P2', 'P3', 'P4', 'W', 'S'].forEach(id => syms[id] = load(base + 'sym/' + id + '.png'));
-  imgs.frame = load(base + 'ui/reelframe.png'); imgs.border = load(base + 'ui/reelborder.png'); /* sliced border: empty groove, bulbs are drawn in code */ imgs.floor = load(base + 'bottom-bg.jpg'); imgs.floorG = load(base + 'bottom-bg-gold.jpg'); // gold floor in free spins
+  ['A', 'K', 'Q', 'J', 'T', 'P1', 'P2', 'P3', 'P4', 'W', 'S'].forEach(id => syms[id] = load(base + 'sym/' + id + '.webp'));
+  imgs.frame = load(base + 'ui/reelframe.webp'); imgs.border = load(base + 'ui/reelborder.webp'); /* sliced border: empty groove, bulbs are drawn in code */ imgs.floor = load(base + 'bottom-bg.webp'); imgs.floorG = load(base + 'bottom-bg-gold.webp'); // gold floor in free spins
   const rdy = (i) => i && i.complete && i.naturalWidth > 0;
   const skin = WB.skin, orig = skin.drawSymbol;
   skin.drawSymbol = function (ctx, id, x, y, s, gold, t) {
