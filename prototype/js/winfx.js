@@ -10,9 +10,13 @@
 #wfx .bg{position:absolute;inset:0;transition:background .5s}
 #wfx .rays{position:absolute;left:50%;top:44%;width:1500px;height:1500px;margin:-750px 0 0 -750px;border-radius:50%;opacity:.55;
   background:repeating-conic-gradient(var(--ray) 0 7deg,transparent 7deg 18deg);-webkit-mask:radial-gradient(closest-side,#000 15%,transparent 72%);mask:radial-gradient(closest-side,#000 15%,transparent 72%);animation:wfxspin 14s linear infinite}
+html.norays #wfx .rays{display:none!important}
+#wfx canvas.rays{background:none!important;-webkit-mask:none!important;mask:none!important;border-radius:0} /* rays are painted once per tier into a 1024px canvas that spins (the live conic gradient + mask cost too much on iPhone) */
 #wfx .rays.r2{animation-direction:reverse;animation-duration:22s;opacity:0}
 #wfx.t1 .rays.r2,#wfx.t2 .rays.r2{opacity:.35}
 #wfx.t2 .rays{animation-duration:7s;filter:hue-rotate(0deg);animation:wfxspin 7s linear infinite,wfxhue 2.4s linear infinite}
+html.wbv #wfx.t2 .rays{filter:none;animation:wfxspin 7s linear infinite}
+html.wbv #wfx.t2 .rays.r2{opacity:.5;animation:wfxspin 11s linear infinite reverse;background:repeating-conic-gradient(rgba(255,110,110,.6) 0 7deg,transparent 7deg 18deg,rgba(110,210,255,.6) 18deg 25deg,transparent 25deg 36deg,rgba(150,255,120,.6) 36deg 43deg,transparent 43deg 54deg)}
 #wfx .glow{position:absolute;left:50%;top:44%;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;background:radial-gradient(var(--glow),transparent 65%);animation:wfxpulse 1.1s ease-in-out infinite}
 #wfx canvas{position:absolute;left:0;top:0}
 #wfx .host{left:0;top:0;width:512px;height:906px}
@@ -67,7 +71,7 @@
     { title: 'MEGA<br>WIN', money: 0, coins: 0, conf: 0, spd: 1.25, fw: 0, clip: 'win-mega', k: 'g', py: .687 },
     { title: 'SUPER<br>MEGA WIN', money: 0, coins: 0, conf: 0, spd: 1.5, fw: 0, clip: 'win-super', k: 'g', py: .708 }
   ];
-  let wGK, root, pcv, pcx, fcx, bcx, hcv, hcx, parts = [], tier = 0, raf = 0, last = 0, acc = [0, 0, 0], fwAcc = 0, running = false;
+  if (/[?&]norays=1/.test(location.search) || (function(k){try{return !!localStorage[k]}catch(e){return false}})('wb_norays')) document.documentElement.classList.add('norays'); const NOKEY = /[?&]nokey=1/.test(location.search) || (function(k){try{return !!localStorage[k]}catch(e){return false}})('wb_nokey'); WB._wfxGK = () => wGK; let lastTier = 0, wGKre = 0, wGK, hcv0, root, pcv, pcx, fcx, bcx, hcv, hcx, parts = [], tier = 0, raf = 0, last = 0, acc = [0, 0, 0], fwAcc = 0, running = false;
   const clips = {};
   const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -75,27 +79,35 @@
     if (root) return;
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     root = document.createElement('div'); root.id = 'wfx';
-    root.innerHTML = `<div class="bg"></div><div class="rays"></div><div class="rays r2"></div><div class="glow"></div>
+    root.innerHTML = `<div class="bg"></div><canvas class="rays" width="1024" height="1024"></canvas><canvas class="rays r2" width="1024" height="1024"></canvas><div class="glow"></div>
       <canvas class="back" width="${W}" height="${H}"></canvas><canvas class="host" width="384" height="680"></canvas><canvas class="parts" width="${W}" height="${H}"></canvas>
       <div class="ttl"><span></span></div><div class="plq"><div class="in"><div class="num">0.00</div></div></div><div class="bx"></div><div class="tap" style="display:none"></div><div class="flash"></div>`;
     (document.getElementById('stage') || document.body).appendChild(root);
     pcv = root.querySelector('.parts'); fcx = pcv.getContext('2d'); bcx = root.querySelector('.back').getContext('2d'); pcx = fcx;
-    hcv = root.querySelector('.host'); hcx = hcv.getContext('2d', { willReadFrequently: !!WBV.on });
+    hcv = hcv0 = root.querySelector('.host'); hcx = hcv.getContext('2d');
     // iPhone/Safari decode only a few videos at once: there one player is shared by all three tiers and its source is swapped per tier (blobs are already in memory)
-    for (const t of TIER) clips[t.clip] = (WBV.on && t !== TIER[0]) ? mkStill(t.clip) : mkVid(t.clip);
-    if (WBV.on) clips[TIER[0].clip]._cur = TIER[0].clip;
+    // iPhone/Safari: one continuous clip (Big | Mega | Super back to back, 5.17 s each, keyframe at each start) in one player,
+    // so a tier change never swaps or reloads a video; it just keeps playing (or seeks to the tier start in turbo)
+    // a second copy pre-sped to the Big->Mega->Super chain speed (x1.82) plays at rate 1, so the phone never decodes faster than normal
+    if (WBV.on) { iosV = mkVid('win-all'); iosF = mkVid('win-all-f'); TIER.forEach((t, i) => { clips[t.clip] = iosV; const im = new Image(); im.src = 'assets/win/' + t.clip + '.png'; iosV['_st' + i] = iosF['_st' + i] = im; }); iosV.loop = iosF.loop = false; }
+    else for (const t of TIER) clips[t.clip] = mkVid(t.clip);
   }
   function mkVid(name) {
     const v = document.createElement('video'); v.muted = true; v.setAttribute('muted', ''); v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.loop = true; v.preload = 'auto'; /* the next tier's clip is already loaded when the current one ends */
     v.onerror = () => { if (!v.src || (v.error && v.error.code === 1)) return; if (!v._rt) { v._rt = 1; WBV.set(v, 'assets/win/' + (v._cur || name) + '.mp4'); return; } v.dataset.bad = 1; }; // one retry before the still image
     v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1'; document.body.appendChild(v); // attached, so iOS keeps decoding frames
     WBV.set(v, 'assets/win/' + name + '.mp4');
-    const im = new Image(); im.src = 'assets/win/' + name + '.png'; v._still = v._still0 = im; // fallback still until the loop exists
+    if (!/^win-all/.test(name)) { const im = new Image(); im.src = 'assets/win/' + name + '.png'; v._still = v._still0 = im; } // fallback still until the loop exists (the combined iPhone clips use the per-tier stills _st0.._st2 instead)
     return v;
   }
+  const SEG = 124 / 24; let curSEG = SEG, iosV = null, iosF = null; // one tier segment of win-all.mp4 (win-all-f.mp4: SEG x .55)
+  WB._wfxVid = () => vid; // for tests
   function mkStill(name) { WBV.get('assets/win/' + name + '.mp4'); const im = new Image(); im.src = 'assets/win/' + name + '.png'; return { _still: im }; }
   let vid = null;
-  function setClip(i) { let v = clips[TIER[i].clip]; if (WBV.on) { const sh = clips[TIER[0].clip], nm = TIER[i].clip; if (sh._cur !== nm) { sh._cur = nm; sh._still = v === sh ? sh._still0 : v._still; sh._drawn = -2; WBV.set(sh, 'assets/win/' + nm + '.mp4'); } v = sh; } hcv.classList.remove('pop'); void hcv.offsetWidth; hcv.classList.add('pop'); if (vid && vid !== v) vid.pause(); vid = v; try { v.currentTime = 0; } catch (e) {} v.playbackRate = WB._fxRate || 1; const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+  function setClip(i) { const v = clips[TIER[i].clip]; [hcv0, wGK && wGK.cv].forEach(c => { if (c) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } }); if (vid && vid !== v) vid.pause();
+    v._upT = performance.now(); // grace period for the stall check in drawHost
+    if (WBV.on) { v._still = v['_st' + i]; v._drawn = -2; const st = i * curSEG; if (vid !== v || Math.abs(v.currentTime - st) > .3) { try { v.currentTime = st; } catch (e) {} } } else { try { v.currentTime = 0; } catch (e) {} }
+    vid = v; v.playbackRate = WBV.on ? 1 : (WB._fxRate || 1); const p = v.play(); if (p && p.catch) p.catch(() => {}); }
 
   // ---- particles: peso bills, coins, confetti, firework sparks ----
   function emit(kind, n, sp) {
@@ -167,12 +179,25 @@
   // live chroma key of the green-screen clip, with a little bounce so she still dances if a clip is missing
   function drawHost(now) {
     if (!vid) return;
-    const W2 = 384, H2 = 680, useVid = !vid.dataset.bad && vid.readyState >= 2;
+    const W2 = 384, H2 = 680, nowT = performance.now(); let useVid = !vid.dataset.bad && vid.readyState >= 2;
+    { const endHold = WBV.on && vid.paused && tier >= lastTier && vid.currentTime >= (tier + 1) * curSEG - .2; // the final tier is paused on purpose at its end
+      if (running && !endHold && !vid.dataset.bad && nowT - (vid._upT || nowT) > 1200) { // no new video frame for 1.2 s (iOS stalled seek / decoder): show this tier's still art and restart the clip
+        if (nowT - (vid._fixT || 0) > 1000) { vid._fixT = nowT; try { if (WBV.on) { const st = tier * curSEG; if (vid.seeking || vid.currentTime < st - .05 || vid.currentTime >= (tier + 1) * curSEG - .09) vid.currentTime = st + .02; } } catch (e) {} const pp = vid.play(); if (pp && pp.catch) pp.catch(() => {}); }
+        useVid = false; vid._swapT = 0; } }
+    if (NOKEY && useVid) { // test switch ?nokey=1: show the win clip as a plain video (key colour left in), no per-frame keying at all
+      if (vid.parentNode !== root) { vid.className = hcv0.className; vid.style.cssText = 'position:absolute;left:0;top:0;width:512px;height:906px;object-fit:fill;pointer-events:none;transform-origin:' + hcv0.style.transformOrigin; hcv0.after(vid); }
+      root.querySelectorAll('video').forEach(v => { v.style.display = v === vid ? 'block' : 'none'; }); hcv0.style.visibility = 'hidden'; if (wGK) wGK.cv.style.visibility = 'hidden';
+      if (WBV.on && !vid.paused && tier >= lastTier && vid.currentTime >= (tier + 1) * curSEG - .09) vid.pause(); vid._upT = nowT; return; }
     if (useVid && vid.seeking) return; // keep the last frame while the loop wraps (no blink)
+    if (WBV.on && useVid && (vid.currentTime >= (tier + 1) * curSEG - .09 || vid.currentTime < tier * curSEG - .05)) { if (tier >= lastTier && !vid.paused && vid.currentTime >= (tier + 1) * curSEG - .09) vid.pause(); if (vid._lt !== undefined) return; } // outside this tier's part of the combined clip: keep the frame on screen; only the final tier pauses, a chain plays straight through // end of this tier's segment: pause and keep the last frame already on screen; never upload a frame from the next tier's part of the combined clip (Big showed Mega's first frame)
+    if (!useVid && !vid.dataset.bad && hcv !== hcv0 && performance.now() - (vid._swapT || 0) < 1500) return; // next tier's clip is loading: keep her last frame on screen instead of flashing the still
     const src = useVid ? vid : vid._still; if (!useVid && !(src && src.complete && src.naturalWidth)) return;
     if (!useVid && vid._drawn === tier) return; // still image: key once
-    if (useVid && wGK === undefined) wGK = (WB && WB.lite === 2) ? null : WB.glKey(W2, H2);
-    if (useVid && wGK && !wGK.lost && wGK.draw(src, TIER[tier].k === 'm' ? 3 : 2, 0)) { hcx.clearRect(0, 0, W2, H2); hcx.drawImage(wGK.cv, 0, 0, W2, H2); vid._drawn = -1; return; } // GPU key
+    if (wGK && wGK.lost && !wGK.bad && (wGKre | 0) < 3) { wGKre = (wGKre | 0) + 1; wGK.cv.remove(); if (hcv !== hcv0) { hcv0.style.visibility = 'visible'; hcv = hcv0; } wGK = undefined; } // iOS dropped the WebGL context: make a new one instead of falling back to the slow per-pixel key for good
+    if (useVid && wGK === undefined) { wGK = (WB && WB.lite === 2) ? null : WB.glKey(W2, H2); if (wGK) { wGK.cv.className = hcv0.className; wGK.cv.style.transformOrigin = hcv0.style.transformOrigin; wGK.cv.style.visibility = 'hidden'; hcv0.after(wGK.cv); } }
+    if (useVid && wGK && !wGK.lost && hcv === wGK.cv && vid._drawn === -1 && vid.currentTime === vid._lt && vid._lk === tier) return; // same video frame: nothing to redo
+    if (useVid && wGK && !wGK.lost && wGK.draw(src, TIER[tier].k === 'm' ? 3 : 2, 0)) { vid._lt = vid.currentTime; vid._lk = tier; vid._drawn = -1; vid._upT = performance.now(); if (hcv !== wGK.cv) { wGK.cv.style.visibility = 'visible'; hcv0.style.visibility = 'hidden'; hcv = wGK.cv; } return; } // GPU key: the WebGL canvas itself is shown, no copy
+    if (hcv !== hcv0) { hcv0.style.visibility = 'visible'; if (wGK) wGK.cv.style.visibility = 'hidden'; hcv = hcv0; } // still image / CPU key draw on the 2D canvas
     hcx.clearRect(0, 0, W2, H2); hcx.drawImage(src, 0, 0, W2, H2);
     const img = hcx.getImageData(0, 0, W2, H2), d = img.data, mag = TIER[tier].k === 'm';
     for (let i = 0; i < d.length; i += 4) {
@@ -180,46 +205,53 @@
       if (mag) { const lo = Math.min(r, b); if (lo > 120 && g < lo * .55) d[i + 3] = 0; else if (lo > 100 && g < lo * .75) { d[i + 3] = 140; d[i] = d[i + 2] = g + (lo - g) * .4; } }
       else { const m = Math.max(r, b); if (g > 110 && g > m * 1.45) d[i + 3] = 0; else if (g > 90 && g > m * 1.12) { d[i + 3] = 140; d[i + 1] = m; } }
     }
-    hcx.putImageData(img, 0, 0); vid._drawn = useVid ? -1 : tier;
+    hcx.putImageData(img, 0, 0); vid._drawn = useVid ? -1 : tier; if (useVid) vid._upT = performance.now();
   }
 
 
+  // paint the light rays for a tier: wedges every 18 deg (rainbow set every 54 deg on iPhone's Super Mega), faded out from the centre like the old CSS mask (solid to 15 %, clear at 72 % of the radius)
+  function paintRays(i) { const cs = getComputedStyle(root), col = (cs.getPropertyValue('--ray') || 'rgba(255,236,120,.55)').trim(), rb = WBV.on && i === 2;
+    root.querySelectorAll('canvas.rays').forEach((c, j) => { const x = c.getContext('2d'), R = 512, D = Math.PI / 180; x.clearRect(0, 0, 1024, 1024); x.globalCompositeOperation = 'source-over';
+      const set = j === 1 && rb ? [['rgba(255,110,110,.6)', 0], ['rgba(110,210,255,.6)', 18], ['rgba(150,255,120,.6)', 36]] : [[col, 0]], per = j === 1 && rb ? 54 : 18;
+      for (let a0 = 0; a0 < 360; a0 += per) for (const [cc, off] of set) { const a = (a0 + off - 90) * D; x.fillStyle = cc; x.beginPath(); x.moveTo(R, R); x.arc(R, R, R * 1.5, a, a + 7 * D); x.closePath(); x.fill(); }
+      const m = x.createRadialGradient(R, R, 0, R, R, R); m.addColorStop(.15, '#000'); m.addColorStop(.72, 'rgba(0,0,0,0)'); x.globalCompositeOperation = 'destination-in'; x.fillStyle = m; x.fillRect(0, 0, 1024, 1024); x.globalCompositeOperation = 'source-over'; }); }
   function setTier(i, first) {
     WB.sx && WB.sx.winTier(i); // each tier plays its own sound when it is shown: big, then mega, then super mega
-    tier = i; root.className = 'art t' + i + (root._st || ''); const t = root.querySelector('.ttl'); t.firstElementChild.innerHTML = TIER[i].title;
+    tier = i; root.className = 'art t' + i + (root._st || ''); paintRays(i); const t = root.querySelector('.ttl'); t.firstElementChild.innerHTML = TIER[i].title;
     t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop');
     if (!first) { if (i !== 2) root.classList.add('shake1'); const f = root.querySelector('.flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
-    root.querySelector('.plq').style.top = (TIER[i].py * H) + 'px'; { const nm = root.querySelector('.num'); nm.style.position = 'relative'; nm.style.top = [10, 10, 4][i] + 'px'; } { const oy = .46 * H, pl = root.querySelector('.plq'), bx = root.querySelector('.bx'); pl.style.transformOrigin = '50% ' + (oy - (TIER[i].py * H - 40)) + 'px'; bx.style.transformOrigin = '50% ' + (oy - 704) + 'px'; root.querySelector('.host').style.transformOrigin = '50% ' + oy + 'px'; } setClip(i); 
+    root.querySelector('.plq').style.top = (TIER[i].py * H) + 'px'; { const nm = root.querySelector('.num'); nm.style.position = 'relative'; nm.style.top = [10, 10, 4][i] + 'px'; } { const oy = .46 * H, pl = root.querySelector('.plq'), bx = root.querySelector('.bx'); pl.style.transformOrigin = '50% ' + (oy - (TIER[i].py * H - 40)) + 'px'; bx.style.transformOrigin = '50% ' + (oy - 704) + 'px'; [hcv0, wGK && wGK.cv].forEach(c => { if (c) c.style.transformOrigin = '50% ' + oy + 'px'; }); } setClip(i); 
   }
 
   // tier: name from cfg ('BIG WIN' | 'MEGA WIN' | 'SUPER MEGA WIN'), money: amount won, x: win in bets
   function winOverlay(tierName, money, x, auto) {
     return new Promise(res => {
       build();
-      const turbo = !!(WB.state && WB.state.turbo); let seg = turbo ? 1400 : Math.round(((clips[TIER[0].clip] && clips[TIER[0].clip].duration) || 5.17) * 1000); // one tier = one full play of its clip, then the next tier starts by itself
+      const turbo = !!(WB.state && WB.state.turbo); let seg = turbo ? 1400 : Math.round((WBV.on ? SEG : ((clips[TIER[0].clip] && clips[TIER[0].clip].duration) || 5.17)) * 1000); // one tier = one full play of its clip, then the next tier starts by itself
       const asc = (WB.cfg && WB.cfg.tiers ? WB.cfg.tiers.slice().reverse() : [{ min: 20 }, { min: 35 }, { min: 50 }]);
-      let lastIdx = Math.max(0, asc.findIndex(t => t.name === tierName)); if (/SUPER/i.test(tierName)) lastIdx = 2; else if (/MEGA/i.test(tierName)) lastIdx = Math.max(lastIdx, 1); if (lastIdx > 0 && !turbo) { seg = Math.round(seg * .55); WB._fxRate = 1 / .55; } else WB._fxRate = 1; if (vid) vid.playbackRate = WB._fxRate; // Big -> Mega (-> Super) chains play ~1.8x faster
+      let lastIdx = Math.max(0, asc.findIndex(t => t.name === tierName)); if (/SUPER/i.test(tierName)) lastIdx = 2; else if (/MEGA/i.test(tierName)) lastIdx = Math.max(lastIdx, 1); lastTier = lastIdx; if (lastIdx > 0 && !turbo) { seg = Math.round(seg * .55); WB._fxRate = 1 / .55; } else WB._fxRate = 1; if (WBV.on && iosV) { const fast = WB._fxRate > 1 && iosF && !iosF.dataset.bad; const nv = fast ? iosF : iosV; if (vid && vid !== nv) vid.pause(); TIER.forEach(t => { clips[t.clip] = nv; }); curSEG = fast ? SEG * .55 : SEG; } else if (vid) vid.playbackRate = WB._fxRate; // Big -> Mega (-> Super) chains play ~1.8x faster
       const bet = money / x, fmt = WB.fmt || (n => n.toFixed(2));
       // each tier gets its own ~3.5s segment: BIG counts 0 -> Mega threshold, MEGA counts to Super threshold, the last one to the final amount
       const stops = []; for (let i = 0; i <= lastIdx; i++) stops.push(i < lastIdx ? asc[i + 1].min * bet : money);
       root.querySelector('.bx').textContent = `x${x.toFixed(1)} bet`;
       root.querySelector('.num').innerHTML = WB.numHTML(fmt(0), 52);
-      root.style.display = 'block'; root._st = ' st-in'; root.style.animation = ''; parts = []; acc = [0, 0, 0]; fwAcc = 0;
+      WB.fxBusy = 1; root.style.display = 'block'; root._st = ' st-in'; root.style.animation = ''; parts = []; acc = [0, 0, 0]; fwAcc = 0;
       setTier(0, true);
       running = true; last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(step); WB.sx && WB.sx.startLoop('coin-count');
       const num = root.querySelector('.num'); let skip = false, done = false, t0 = performance.now(), cur = 0, lastTick = 0;
       const close = () => { if (done) return; done = true; WB.sx && (WB.sx.stopWin(), WB.sx.stopLoop('coin-count')); root._st = ' st-out'; root.classList.remove('st-in'); root.classList.add('st-out'); root.style.transition = 'opacity .35s .05s'; root.style.opacity = 0;
-        setTimeout(() => { running = false; cancelAnimationFrame(raf); if (vid) vid.pause(); root.style.display = 'none'; root.style.opacity = 1; root.style.transition = ''; root._st = ''; root.classList.remove('st-out'); parts = []; res(); }, 400); };
+        setTimeout(() => { running = false; WB.fxBusy = 0; cancelAnimationFrame(raf); if (vid) vid.pause(); root.style.display = 'none'; root.style.opacity = 1; root.style.transition = ''; root._st = ''; root.classList.remove('st-out'); parts = []; res(); }, 400); };
       root.onclick = () => { if (!skip) skip = true; else close(); };
       (function count(now) {
         if (done) return;
         let seg_i = Math.max(0, Math.min(lastIdx, Math.floor((now - t0) / seg))), p = Math.max(0, ((now - t0) - seg_i * seg) / seg);
         if (skip) { seg_i = lastIdx; p = 1; }
         const from = seg_i ? stops[seg_i - 1] : 0, to = stops[seg_i], e = seg_i === lastIdx && lastIdx > 0 ? 1 - Math.pow(1 - Math.min(1, p), 2) : seg_i === lastIdx ? 1 - Math.pow(1 - Math.min(1, p), 1.8) : Math.min(1, p); // last segment eases out so the count glides to a stop right as its clip ends
-        { const v = fmt(from + (to - from) * e); if (num._v !== v) { num._v = v; num.innerHTML = WB.numHTML(v, 52); } }
+        { const v = fmt(from + (to - from) * e); if (num._v !== v) { num._v = v; WB.numSet(num, v, 52); } }
         if (now - lastTick > 140 && p < 1) { lastTick = now; num.classList.remove('tick'); void num.offsetWidth; num.classList.add('tick'); }
-        if (seg_i !== cur) { const to = seg_i; cur = seg_i; /* scale the old tier out, then the next one in */ root.classList.remove('st-in'); root.classList.add('st-out'); setTimeout(() => { if (done) return; root.classList.remove('st-out'); setTier(to); void root.offsetWidth; hcv.classList.remove('pop'); }, 230); }
-        if (seg_i === lastIdx && p >= 1) { num._v = fmt(money); num.innerHTML = WB.numHTML(num._v, 52); skip = true; WB.sx && WB.sx.stopLoop('coin-count'); setTimeout(close, turbo ? 500 : 700); return; } // last clip over: close by itself, no tap needed
+        { let to = -1; if (seg_i > cur) to = seg_i; else if (!skip && cur < lastIdx && now - t0 >= (cur + 1) * seg - 230) to = cur + 1; // start the 230 ms scale-out early so the next tier arrives exactly when its part of the clip starts
+          if (to > cur) { cur = to; /* scale the old tier out, then the next one in */ root.classList.remove('st-in'); root.classList.add('st-out'); setTimeout(() => { if (done) return; root.classList.remove('st-out'); setTier(to); void root.offsetWidth; hcv.classList.remove('pop'); }, 230); } }
+        if (seg_i === lastIdx && p >= 1) { num._v = fmt(money); WB.numSet(num, num._v, 52); skip = true; WB.sx && WB.sx.stopLoop('coin-count'); setTimeout(close, turbo ? 500 : 700); return; } // last clip over: close by itself, no tap needed
         requestAnimationFrame(count);
       })(t0);
     });

@@ -2,7 +2,7 @@
 (function (g) {
   const WB = g.WB = g.WB || {}; let ac = null; WB.soundOn = true;
   function beep(f, d, type, vol, slide) {
-    if (!WB.soundOn) return; try { ac = ac || new (g.AudioContext || g.webkitAudioContext)(); } catch (e) { return; }
+    if (!WB.soundOn) return; try { ac = (WB.bgm && WB.bgm.ctx) || ac || new (g.AudioContext || g.webkitAudioContext)(); } catch (e) { return; } // one shared AudioContext (iPhone handles extra contexts badly)
     const t = ac.currentTime, o = ac.createOscillator(), a = ac.createGain();
     o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d);
     a.gain.setValueAtTime(vol || 0.08, t); a.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(a); a.connect(ac.destination); o.start(t); o.stop(t + d);
@@ -44,7 +44,7 @@
     load() { if (SX.loading || !B.ctx) return; SX.loading = true; Object.keys(SX.defs).forEach(n => fetch('assets/audio/sfx/' + n + '.mp3').then(r => r.arrayBuffer()).then(ab => new Promise((ok, no) => B.ctx.decodeAudioData(ab, ok, no))).then(b => { SX.buf[n] = b; }).catch(e => { (WB.sxErr = WB.sxErr || []).push(n); try { SX.el = SX.el || {}; SX.el[n] = new Audio('assets/audio/sfx/' + n + '.mp3'); } catch (e2) {} })); },
     gain(n) { const d = SX.defs[n]; return Math.pow(10, (d[2] - d[0]) / 20); },
     bus() { if (!SX._bus) { const c = B.ctx.createDynamicsCompressor(); c.threshold.value = -4; c.knee.value = 0; c.ratio.value = 20; c.attack.value = .001; c.release.value = .08; c.connect(B.ctx.destination); SX._bus = c; } return SX._bus; },
-    play(n, loop) { if (!WB.soundOn) return null; if (SX.el && SX.el[n] && !SX.buf[n]) { try { const a = SX.el[n]; a.currentTime = 0; a.loop = !!loop; a.volume = Math.min(1, SX.gain(n)); a.play().catch(() => {}); return { g: { gain: { setTargetAtTime() { a.volume = 0; } } }, stop() { a.pause(); } }; } catch (e) { return null; } } if (!B.ctx || !SX.buf[n]) return null; if (B.ctx.state === 'suspended') B.ctx.resume();
+    play(n, loop) { if (!WB.soundOn || (WB._audioAway && WB._audioAway())) return null; if (SX.el && SX.el[n] && !SX.buf[n]) { try { const a = SX.el[n]; a.currentTime = 0; a.loop = !!loop; a.volume = Math.min(1, SX.gain(n)); a.play().catch(() => {}); return { g: { gain: { setTargetAtTime() { a.volume = 0; } } }, stop() { a.pause(); } }; } catch (e) { return null; } } if (!B.ctx || !SX.buf[n]) return null; if (B.ctx.state === 'suspended') B.ctx.resume();
       const src = B.ctx.createBufferSource(), gn = B.ctx.createGain(); src.buffer = SX.buf[n]; src.loop = !!loop; gn.gain.value = SX.gain(n); src.connect(gn); gn.connect(SX.bus()); src.start(0); src.g = gn; return src; },
     startLoop(n) { if (SX.loops[n]) return; const s = SX.play(n, true); if (s) { SX.loops[n] = s; clearTimeout(SX['t' + n]); SX['t' + n] = setTimeout(() => SX.stopLoop(n), 9000); } },
     stopLoop(n) { const s = SX.loops[n]; if (!s) return; delete SX.loops[n]; try { s.g.gain.setTargetAtTime(0, B.ctx.currentTime, .05); s.stop(B.ctx.currentTime + .3); } catch (e) {} },
@@ -70,8 +70,25 @@
   S0.big = () => { if (SX.buf['big-win']) SX.winTier(0); else synth.big(); };
   S0.button = () => { SX.play('button'); };
   // opening host line when the player first enters the game (HTMLAudio so it is ready before the first tap)
-  const EV = new Audio('assets/audio/sfx/enter-game.mp3'); EV.preload = 'auto';
-  S0.enter = () => { if (!WB.soundOn) return; try { EV.currentTime = 0; EV.volume = 1; const p = EV.play(); if (p && p.catch) p.catch(() => {}); B.duck(true); clearTimeout(S0._ed); S0._ed = setTimeout(() => B.duck(false), 2500); } catch (e) {} };
+  // enter sound through Web Audio too: an <audio> element on iPhone switches the audio session and could leave the Web Audio sounds silent afterwards
+  S0.enter = () => { if (!WB.soundOn || !B.ctx) return; const go = b => { try { const s = B.ctx.createBufferSource(); s.buffer = b; s.connect(B.ctx.destination); s.start(0); B.duck(true); clearTimeout(S0._ed); S0._ed = setTimeout(() => B.duck(false), 2500); } catch (e) {} };
+    if (SX.buf['enter-game']) return go(SX.buf['enter-game']); fetch('assets/audio/sfx/enter-game.mp3').then(r => r.arrayBuffer()).then(ab => new Promise((ok, no) => B.ctx.decodeAudioData(ab, ok, no))).then(b => { SX.buf['enter-game'] = b; go(b); }).catch(() => {}); };
+  // iPhone: play game audio as 'playback' (Safari's default for Web Audio is 'ambient', which the silent switch mutes), and wake the context if iOS suspends or interrupts it
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  // iPhone silent switch: Safari mutes Web Audio unless a normal media element is playing. A silent looping <audio> started on the first tap
+  // puts the page in 'playback' mode, so every Web Audio sound plays (the usual fix for iOS web games; older iOS has no audioSession API).
+  let SIL = null; const silent = () => { if (SIL) { if (SIL.paused && !document.hidden) SIL.play().catch(() => {}); return; }
+    const n = 4000, b = new ArrayBuffer(44 + n), v = new DataView(b), w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+    SIL = document.createElement('audio'); SIL.src = URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); SIL.loop = true; SIL.setAttribute('playsinline', ''); SIL.setAttribute('x-webkit-airplay', 'deny'); SIL.preload = 'auto'; WB._sil = SIL; SIL.play().catch(() => {}); };
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => g.addEventListener(ev, () => { if (WB.soundOn) silent(); }, true));
+  // out of focus (other browser tab, other site tab, app switch): all game audio stops; it comes back when the player returns (Josh, Dec 10)
+  const setAway = v => { away = v; if (v) { if (B.ctx && B.ctx.state === 'running') B.ctx.suspend().catch(() => {}); if (SIL) SIL.pause(); } else { wake(); if (SIL && WB.soundOn) SIL.play().catch(() => {}); } };
+  document.addEventListener('visibilitychange', () => setAway(document.hidden)); g.addEventListener('blur', () => setAway(true)); g.addEventListener('focus', () => setAway(document.hidden));
+  g.addEventListener('pagehide', () => setAway(true)); g.addEventListener('pageshow', () => setAway(document.hidden));
+  ['pointerdown', 'touchstart', 'keydown'].forEach(ev => g.addEventListener(ev, () => { if (away && !document.hidden) setAway(false); }, true)); WB._audioAway = () => away;
+  let away = false; const wake = () => { if (B.ctx && B.want && !away && B.ctx.state !== 'running' && !document.hidden) { const p = B.ctx.resume(); if (p && p.catch) p.catch(() => {}); } };
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => g.addEventListener(ev, wake, true)); document.addEventListener('visibilitychange', wake); setInterval(wake, 1000);
   // host cheer on a made match: random line, never the same twice in a row, never over itself
   S0.cheer = () => { if (S0._cheer && performance.now() - S0._cheerT < 1500) return; const L = ['voice-panalo', 'voice-ang-galing', 'voice-swerte'].filter(n => n !== S0._cheerLast); const n = L[Math.floor(Math.random() * L.length)]; if (!SX.buf[n]) return; S0._cheerLast = n; S0._cheerT = performance.now(); S0._cheer = SX.play(n); };
   g.addEventListener('pointerdown', e => { const b = e.target && e.target.closest && e.target.closest('button'); if (b && !b.disabled) S0.button(); }, true);

@@ -5,7 +5,16 @@
 <p class="note">Click a screen to open it. On a screen, every box with a blue corner mark is clickable and follows the real button. Edit <code>data/screens.js</code> to change anything.</p>
 <h2 id="flowtop">Flow boards</h2><p class="note">Boards are scaled to fit your window. Click a board to see it at full size (scroll sideways), click again to fit.</p><div id="boards" style="overflow:auto"></div>
 <h2>All screens</h2><div id="cards"></div></div>
-<script src="data/screens.js"></script><script src="data/boards.js"></script><script src="wf.js"></script><script>WF.renderIndex();WF.renderBoards(document.getElementById('boards'))</script><script id="fitboards">(function(){
+<script src="data/screens.js"></script><script src="data/boards.js"></script><script src="wf.js"></script><script>WF.renderIndex();WF.renderBoards(document.getElementById('boards'))</script><script id="mobnotes">(function(){
+function place(){var small=window.innerWidth<760;
+document.querySelectorAll('#boards .board').forEach(function(b){var n=b.querySelector(':scope > .bnotes')||(b.nextElementSibling&&b.nextElementSibling.classList.contains('mnotes')?b.nextElementSibling.querySelector('.bnotes'):null);if(!n)return;
+ var inBoard=n.parentElement===b;
+ if(small&&inBoard){var w=document.createElement('div');w.className='mnotes';b.parentNode.insertBefore(w,b.nextSibling);w.appendChild(n);b.style.marginBottom='0';}
+ else if(!small&&!inBoard){var w=n.parentElement;b.appendChild(n);w.remove();b.style.marginBottom='';}
+});}
+window.addEventListener('resize',place);window.addEventListener('load',place);place();setTimeout(place,300);
+})();</script>
+<style id="mobnotes-css">.mnotes{background:#fff;border:1px solid #cfd2d8;border-top:0;margin:0 0 24px;padding:4px 10px 12px}.mnotes .bnotes{padding:0}.mnotes .nh{font-size:15px}.mnotes .ncols{flex-direction:column;gap:0}.mnotes table.bt{width:100%;font-size:13px;border-collapse:collapse}.mnotes table.bt th,.mnotes table.bt td{padding:5px 6px}.mnotes .badge{position:static!important;display:inline-flex}</style><script id="fitboards">(function(){
 var full={};
 function fit(){var c=document.getElementById('boards');if(!c)return;var cw=c.clientWidth-4;
 document.querySelectorAll('#boards .board').forEach(function(b){var w=b.offsetWidth;if(!w)return;var s=full[b.id]?1:Math.min(1,cw/w);b.style.zoom=s;b.style.cursor=s<1?'zoom-in':(full[b.id]?'zoom-out':'default');});}

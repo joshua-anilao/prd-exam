@@ -38,28 +38,33 @@
         c2.fillStyle = g2; c2.fillRect(0, 0, dw, dh); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(sc, 0, 0, dw, dh, x + (s - dw) / 2, y + (s - dh) / 2, dw, dh); ctx.globalCompositeOperation = 'source-over'; } }
     ctx.restore();
   };
-  const lamps = {}, lamp = (h) => lamps[h] || (lamps[h] = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), r = x.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,255,255,.95)'); r.addColorStop(.3, `hsla(${h * 15},100%,62%,.8)`); r.addColorStop(1, `hsla(${h * 15},100%,55%,0)`); x.fillStyle = r; x.fillRect(0, 0, 32, 32); return c; })());
+  const lamps = {}; A.purge = () => { for (const k in lamps) delete lamps[k]; A._dots = null; A._shine = null; };
+  const lamp = (h) => lamps[h] || (lamps[h] = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), r = x.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,255,255,.95)'); r.addColorStop(.3, `hsla(${h * 15},100%,62%,.8)`); r.addColorStop(1, `hsla(${h * 15},100%,55%,0)`); x.fillStyle = r; x.fillRect(0, 0, 32, 32); return c; })());
   // reel container + bottom floor. Returns true when drawn (game.js then skips its code-drawn frame).
-  A.reelBg = function (ctx, GY, H, rows, CELL, t, GX, cols) {
+  A.staticKey = () => [rdy(imgs.frame), rdy(imgs.border), !!A.useBorder, rdy(imgs.floor), rdy(imgs.floorG)].join();
+  A.reelStatic = function (ctx, GY, H, rows, CELL, GX, cols) { A.layered = true; A.reelBg(ctx, GY, H, rows, CELL, 0, GX, cols, true); }; // floor, interior and frame only (game.js caches these)
+  A.reelBg = function (ctx, GY, H, rows, CELL, t, GX, cols, staticOnly) {
     A._gy = GY; A._cell = CELL;
     if (!rdy(imgs.frame)) return false;
+    const drawStatic = staticOnly || !A.layered;
     // frame interior (measured on the art) is fitted exactly onto the symbol grid. Preferred: the empty sliced border (bulbs drawn in code); fallback: the baked-bulb frame.
     const BD = A.useBorder && rdy(imgs.border), FR = BD ? imgs.border : imgs.frame, ix = BD ? 15 / 482 : 13 / 362, iy = BD ? 14 / 396 : 12 / 297, iw = BD ? 452 / 482 : 336 / 362, ih = BD ? 366 / 396 : 272 / 297;
     const gw = cols * CELL, gh = rows * CELL, dw = gw / iw, dh = gh / ih, fx = GX - ix * dw, fy0 = GY - iy * dh;
     const FL = WB.state && WB.state.inFS && rdy(imgs.floorG) ? imgs.floorG : imgs.floor;
-    const fy = fy0 + dh - (BD ? 10 : 40); if (rdy(FL)) { ctx.drawImage(FL, 0, fy, 512, H - fy); }
-    if (BD) { // the sliced border has a transparent centre: paint the reel interior (dark purple + LED dot grid) behind the symbols
+    const fy = fy0 + dh - (BD ? 10 : 40); if (drawStatic && rdy(FL)) { ctx.drawImage(FL, 0, fy, 512, H - fy); }
+    if (BD && drawStatic) { // the sliced border has a transparent centre: paint the reel interior (dark purple + LED dot grid) behind the symbols
       const g0 = ctx.createLinearGradient(0, GY, 0, GY + gh); g0.addColorStop(0, '#3a1236'); g0.addColorStop(1, '#2a0d2a'); ctx.fillStyle = g0; ctx.fillRect(GX, GY, gw, gh);
       if (!A._dots) { const c = document.createElement('canvas'); c.width = c.height = 9; const x = c.getContext('2d'); x.fillStyle = 'rgba(255,170,230,.20)'; x.fillRect(4, 4, 2, 2); A._dots = c; } ctx.fillStyle = ctx.createPattern(A._dots, 'repeat'); ctx.fillRect(GX, GY, gw, gh); }
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(FR, fx, fy0, dw, dh);
+    if (drawStatic) ctx.drawImage(FR, fx, fy0, dw, dh);
+    if (staticOnly) return true;
     // LED bulbs sit exactly on the painted studs of the border (positions measured on the 964x792 art).
     // idle: slow colour shift red/orange/yellow. spinning: fast chase. win: all bulbs blink. free spins: warm gold.
     const T = t || 0, S = WB.state || {}, busy = !!S.busy, fs = !!S.inFS, win = T < (S.blinkUntil || 0);
     if (BD) {
       if (!A._bulbs) { const B = [], top = [64, 106, 147, 189, 233, 275, 325, 386, 449, 512, 575, 635, 691, 733, 776, 818, 858, 900], bot = [64, 107, 150, 194, 235, 276, 317, 358, 400, 440, 481, 522, 563, 604, 645, 686, 727, 770, 818, 859, 902], side = [48, 91, 134, 176, 218, 261, 305, 349, 393, 438, 480, 523, 567, 609, 652, 695, 738];
         B.push([25, 16]); top.forEach(x => B.push([x, 13])); B.push([941, 16]); side.forEach(y => B.push([951, y])); B.push([941, 773]); bot.slice().reverse().forEach(x => B.push([x, 773])); B.push([25, 773]); side.slice().reverse().forEach(y => B.push([14, y])); A._bulbs = B; }
-      const B = A._bulbs, n = B.length, PAL = [2, 24, 46]; // red, orange, yellow
+      const B = A._bulbs, n = B.length, PAL = [2, 24, 46], CB = A._cb || (A._cb = []); // red, orange, yellow
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < n; i++) {
         const x = fx + B[i][0] / 964 * dw, y = fy0 + B[i][1] / 792 * dh; let hue, a;
@@ -68,8 +73,9 @@
         else { const alt = (i & 1) ? Math.sin(T / 900) : -Math.sin(T / 900); a = .4 + .4 * (alt * .5 + .5); hue = PAL[(Math.floor(T / 1400) + i) % 3]; }
         if (fs && !win) hue = 40;
         const spr = lamp(Math.round(hue / 15) % 24); ctx.globalAlpha = a; ctx.drawImage(spr, x - 11, y - 11, 22, 22);
-        if (a > .45) { ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = '#fff1c0'; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 7); ctx.fill(); }
+        if (a > .45) { const q = Math.round(Math.min(1, a) * 16); (CB[q] || (CB[q] = [])).push(x, y); } // bright core, batched below
       }
+      ctx.fillStyle = '#fff1c0'; for (let q = 0; q <= 16; q++) { const L = CB[q]; if (!L || !L.length) continue; ctx.globalAlpha = q / 16; ctx.beginPath(); for (let j = 0; j < L.length; j += 2) { ctx.moveTo(L[j] + 2.4, L[j + 1]); ctx.arc(L[j], L[j + 1], 2.4, 0, 7); } ctx.fill(); L.length = 0; }
       ctx.restore();
     } else {
       const e = dw * 6.5 / 362, bx0 = fx + e, by0 = fy0 + e, bw = dw - e * 2, bh = dh - e * 2, per = 2 * (bw + bh), n = Math.round(per / 19.5), step = per / n;
@@ -80,14 +86,16 @@
       }
       ctx.restore();
     }
+    A.shimmer = !/[?&]shimmer=0/.test(location.search) && !(function(k){try{return !!localStorage[k]}catch(e){return false}})('wb_noshim'); // on (Josh, Dec 10); Debug toggle or ?shimmer=0 turns it off
     // LED shimmer behind the symbols: diagonal light band sweeping over the dot grid + random twinkles
-    if (!WB.lite) {
+    if (!WB.lite && A.shimmer) { const SB = A._sb || (A._sb = []);
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; const x0 = GX, x1 = GX + gw, y0 = GY, y1 = GY + gh;
     for (let y = y0 + 4; y < y1; y += 9) for (let x = x0 + 4; x < x1; x += 9) {
       const band = Math.pow(Math.max(0, Math.sin((x + y * .7) / 70 - T / 650)), 8), h = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453, tw = Math.pow(Math.max(0, Math.sin(T / 420 + (h - Math.floor(h)) * 40)), 14);
       const a = .55 * band + .35 * tw; if (a < .08) continue; // skip the invisible base glow (the art already has the dot grid)
-      ctx.globalAlpha = a > 1 ? 1 : a; ctx.fillStyle = band > .3 ? '#ffe6b4' : '#ffbeeb'; ctx.fillRect(x - 1, y - 1, 2.4, 2.4);
+      const q = Math.min(16, Math.round(a * 16)), k = (band > .3 ? 17 : 0) + q; (SB[k] || (SB[k] = [])).push(x - 1, y - 1); // batch: dots with the same colour and alpha (1/16 steps) are filled in one go
     }
+    for (let k = 0; k < 34; k++) { const L = SB[k]; if (!L || !L.length) continue; ctx.globalAlpha = (k % 17) / 16; ctx.fillStyle = k >= 17 ? '#ffe6b4' : '#ffbeeb'; ctx.beginPath(); for (let j = 0; j < L.length; j += 2) ctx.rect(L[j], L[j + 1], 2.4, 2.4); ctx.fill(); L.length = 0; } // ~30 fills a frame instead of ~700 (iPhone draws each blended fill separately)
     ctx.globalAlpha = 1;
         }
     ctx.restore(); return true;

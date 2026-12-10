@@ -11,7 +11,7 @@
   H.spinBack = () => { set('spinback', 520); };
   H.toss = () => { set('toss', 700); };
   H.hop = () => { H.hopT0 = now(); };
-  H.celebrate = (txt) => { H.play('congrats', 1, true); set('celebrate', 2600); if (txt) H.say(txt, 1900); for (let i = 0; i < 46; i++) H.conf.push({ x: 352, y: 80, vx: (Math.random() - .5) * 11, vy: -Math.random() * 11 - 3, c: pick(['#ffc83d', '#ff5d8f', '#5ff0ee', '#8dff7a', '#fff']), life: 110 + Math.random() * 50 }); };
+  H.celebrate = (txt) => { H.play('congrats', 1, true); set('celebrate', 2600); if (txt) H.say(txt, 1900); }; // confetti burst removed (Josh, Dec 10)
   const LINES = { spin: ['Good luck, ka-Pinas!', 'Sige, ikot na!', 'Tara, spin!', 'Abangan natin!'], lose: ['Muntik na!', 'Next na!', 'Laban lang!', 'Isa pa!'], win: ['Panalo!', 'Ayos!', 'Ang galing!', 'Ka-ching!'], big: ['Grabe!', 'Wow, ang laki!', 'Paldo na yan!'],
     amb: ['Swerte mo ba ngayon?', 'Ang gold frame, nagiging Wild!', 'Tingnan mo, tumataas ang multiplier!', 'Kawayan mo ako, kakaway ako!', 'Tatlong Scatter, Free Spins!', 'Pwedeng kumalat ang Wild!', 'Handa na ako, ikaw?', 'Pumili ng bet, tapos spin!', 'Simula pa lang ang x1!'], mult: ['Taas ang multiplier!', 'Tuloy-tuloy!', 'Pataas!', 'Mas mataas pa!'] };
   H.talk = (kind, p) => { if (p !== undefined && Math.random() > p) return; if (H.bubble && now() - H.bt0 < H.bdur - 300) return; const a = LINES[kind]; if (!a) return; let t = pick(a), n = 0; while (t === H.bubble && n++ < 4) t = pick(a); H.say(t, 1900); };
@@ -26,10 +26,12 @@
   const BG = new Image(); let bgOk = false; BG.onload = () => { bgOk = true; }; BG.src = 'assets/bg/stage-blur.jpg';
   const BEAMS = [[44, '#ff4d6d', 0], [118, '#4dd2ff', 1.3], [196, '#ffd24d', 2.4], [316, '#b86bff', .7], [394, '#5dff9a', 1.9], [468, '#ff8a3d', 3.1]];
   const SPK = Array.from({ length: 26 }, (_, i) => ({ x: (i * 97) % 512, y: (i * 53) % 200, r: 1 + (i % 4) * .8, ph: i * 1.7, sp: .2 + (i % 5) * .08 }));
-  const GLOW = document.createElement('canvas'); GLOW.width = GLOW.height = 32; { const g = GLOW.getContext('2d'), rg = g.createRadialGradient(16, 16, 0, 16, 16, 16); rg.addColorStop(0, 'rgba(255,240,170,1)'); rg.addColorStop(.4, 'rgba(255,200,70,.55)'); rg.addColorStop(1, 'rgba(255,170,40,0)'); g.fillStyle = rg; g.fillRect(0, 0, 32, 32); }
+  const mkGlow = () => { const GLOW = document.createElement('canvas'); GLOW.width = GLOW.height = 32; { const g = GLOW.getContext('2d'), rg = g.createRadialGradient(16, 16, 0, 16, 16, 16); rg.addColorStop(0, 'rgba(255,240,170,1)'); rg.addColorStop(.4, 'rgba(255,200,70,.55)'); rg.addColorStop(1, 'rgba(255,170,40,0)'); g.fillStyle = rg; g.fillRect(0, 0, 32, 32); } return GLOW; }; let GLOW = mkGlow();
   // sprites for the arch bulbs and sparkles: the same radial gradients, rendered once at 4x instead of ~55 new gradients every frame
-  const SPR = (() => { const mk = (r, c0, c1) => { const c = document.createElement('canvas'); c.width = c.height = 72; const g = c.getContext('2d'); g.scale(4, 4); const rg = g.createRadialGradient(9, 9, 0, 9, 9, r); rg.addColorStop(0, c0); rg.addColorStop(1, c1); g.fillStyle = rg; g.fillRect(0, 0, 18, 18); return c; };
-    return { on: mk(9, 'rgba(255,240,170,.95)', 'rgba(255,180,60,0)'), off: mk(5, 'rgba(255,200,90,.35)', 'rgba(255,180,60,0)'), spk: mk(9, 'rgba(255,240,200,.9)', 'rgba(255,200,120,0)') }; })();
+  const mkSPR = () => (() => { const mk = (r, c0, c1) => { const c = document.createElement('canvas'); c.width = c.height = 72; const g = c.getContext('2d'); g.scale(4, 4); const rg = g.createRadialGradient(9, 9, 0, 9, 9, r); rg.addColorStop(0, c0); rg.addColorStop(1, c1); g.fillStyle = rg; g.fillRect(0, 0, 18, 18); return c; };
+    return { on: mk(9, 'rgba(255,240,170,.95)', 'rgba(255,180,60,0)'), off: mk(5, 'rgba(255,200,90,.35)', 'rgba(255,180,60,0)'), spk: mk(9, 'rgba(255,240,200,.9)', 'rgba(255,200,120,0)') }; })(); let SPR = mkSPR();
+  // iPhone can drop the pixels of offscreen canvases under memory pressure (after big videos): rebuild every cached sprite/layer
+  H.purge = () => { H._wc = null; H._wck = ""; GLOW = mkGlow(); SPR = mkSPR(); H._bgc = null; H._logo = null; H._bd = null; V.lastT = -1; };
   function archBulbs(ctx, t, party) {
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     const sp = party ? 130 : 230;
@@ -133,7 +135,7 @@
   // ---- wheel: segment s sits at angle (s - pos) * 30deg, 0deg = pointer on the right, higher steps below
   const WIMG = new Image(); WIMG.src = 'assets/art/ui/wheel-blank.png';
   const WIMGG = new Image(); WIMGG.src = 'assets/art/ui/wheel-blank-gold.png?v=1796821756'; // scatter / free-spins wheel: gold and orange
-  function wheel(ctx, st, t) {
+  function wheel(ctx0, st, t) { let ctx = ctx0;
     const cx = 8, cy = 120, R = 158, seg = 30 * D2R, pos = st.pos || 0, fs = st.fs;
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 512, 217); ctx.clip();
     ctx.translate(cx, cy); ctx.scale(1.1, 1.1); ctx.translate(-cx, -cy); // wheel +10%
@@ -159,7 +161,13 @@
     ctx.shadowBlur = 0;
     const hg = ctx.createRadialGradient(cx - 6, cy - 6, 4, cx, cy, 30); hg.addColorStop(0, '#ffe08a'); hg.addColorStop(1, '#b8801f'); ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(cx, cy, 28, 0, 7); ctx.fill(); ctx.strokeStyle = '#6a4210'; ctx.lineWidth = 3; ctx.stroke(); }
     };
-    if (sm > .03) { const K = 5; for (let i = 0; i < K; i++) { ctx.globalAlpha = 1 / (i + 1); body(spin + (i / (K - 1) - .5) * sm, 1); } ctx.globalAlpha = 1; body(spin, 2); } else body(spin);
+    if (sm > .03) { const K = 5; for (let i = 0; i < K; i++) { ctx.globalAlpha = 1 / (i + 1); body(spin + (i / (K - 1) - .5) * sm, 1); } ctx.globalAlpha = 1; body(spin, 2); }
+    else { // wheel at rest: the face (art, wedges, labels with their text shadows) is drawn once into a cache and reused until something on it changes
+      const dp = ctx0.getTransform ? ctx0.getTransform().a : 2, labs = []; for (let s = Math.floor(pos) - 5; s <= Math.floor(pos) + 6; s++) labs.push(st.lab ? st.lab(s) : '');
+      const key = [pos.toFixed(4), spin.toFixed(4), fs ? 1 : 0, art ? WI.src : '', hlF, dp.toFixed(2), labs.join(',')].join('|');
+      if (!H._wc || H._wck !== key) { const c = H._wc || (H._wc = document.createElement('canvas')), W2 = Math.round(512 * dp), H2 = Math.round(220 * dp); if (c.width !== W2 || c.height !== H2) { c.width = W2; c.height = H2; }
+        const g = c.getContext('2d'); g.setTransform(dp, 0, 0, dp, 0, 0); g.clearRect(0, 0, 512, 220); g.save(); g.translate(cx, cy); g.scale(1.1, 1.1); g.translate(-cx, -cy); ctx = g; body(spin); ctx = ctx0; g.restore(); H._wck = key; }
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(1 / 1.1, 1 / 1.1); ctx.translate(-cx, -cy); ctx.drawImage(H._wc, 0, 0, 512, 220); ctx.restore(); }
     // current multiplier: gold glow pulsing round the highlighted wedge and a light band sweeping across it
     if (hlF) { const s0 = Math.round(pos), a0 = H.dir * (s0 - pos) * seg, nr = Math.max(0, 1 - Math.abs(s0 - pos)); if (nr > .85 && art) { ctx.save();
       ctx.beginPath(); ctx.arc(cx, cy, R - 17, a0 - seg / 2 + .02, a0 + seg / 2 - .02); ctx.arc(cx, cy, 34, a0 + seg / 2 - .02, a0 - seg / 2 + .02, true); ctx.closePath();
@@ -242,7 +250,8 @@
   function confetti(ctx) { const n = performance.now(); const dt = Math.min(2, (n - (cfT || n)) / 16.7) * .5; cfT = n; for (let i = H.conf.length - 1; i >= 0; i--) { const c = H.conf[i]; c.x += c.vx * dt; c.y += c.vy * dt; c.vy += .22 * dt; c.vx *= Math.pow(.99, dt); c.life -= dt; if (c.life <= 0 || c.y > 216) { H.conf.splice(i, 1); continue; } ctx.fillStyle = c.c; ctx.fillRect(c.x, c.y, 6, 4); } }
 
   // ---- video host (AI-generated green-screen clips, keyed live in a canvas). Falls back to the code-drawn host if a clip is missing or the canvas is tainted.
-  const V = H.v = { blank: 0, ok: false, err: false, clips: {}, cur: 'idle', x0: 150, y0: -26, w: 242, h: 324, lastT: -1, lastEl: null };
+  const V = H.v = { blank: 0, ok: false, err: false, clips: {}, cur: 'idle', iseg: 0, x0: 150, y0: -26, w: 242, h: 324, lastT: -1, lastEl: null };
+  const IDX = ['idle', 'idle-dance', 'idle-kiss', 'idle-dscat']; // segment order inside idle-all.mp4
   H.videoOn = () => V.ok && !V.err;
   // autoplay can be refused before the first tap (iframes, strict browsers): keep the video host and start the loop on the first gesture instead of dropping to the code-drawn host
   ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { if (V.ok && V.ic && V.cur === 'idle' && V.ic.paused) { V.ic.play().then(() => { V.wait = false; }).catch(() => {}); } }, true));
@@ -251,13 +260,15 @@
     ['touchend', 'pointerup', 'click'].forEach(ev => document.addEventListener(ev, go, { once: true, capture: true })); })();
   (function initVideo() {
     let n = 0; V.cv = document.createElement('canvas'); V.cv.width = 384; V.cv.height = 512; V.cx = V.cv.getContext('2d', { willReadFrequently: true });
-    for (const k of ['idle', 'bonus', 'congrats', 'idle-dance', 'idle-kiss', 'idle-dscat', 'spin']) { const v = document.createElement('video'); WBV.set(v, 'assets/host/' + k + '.mp4'); v.muted = true; v.defaultMuted = true; v.setAttribute('muted', ''); v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.setAttribute('disablepictureinpicture', ''); v.preload = 'auto'; v.loop = false;
+    for (const k of ['idle', 'bonus', 'congrats', 'spin']) { const v = document.createElement('video'); WBV.set(v, 'assets/host/' + (k === 'idle' ? 'idle-all' : k) + '.mp4'); v.muted = true; v.defaultMuted = true; v.setAttribute('muted', ''); v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.setAttribute('disablepictureinpicture', ''); v.preload = 'auto'; v.loop = false;
       v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;z-index:-1;pointer-events:none'; document.body.appendChild(v);
-      ['loadeddata', 'loadedmetadata'].forEach(ev => v.addEventListener(ev, () => { V.rd = V.rd || {}; V.rd[k] = 1; if (!V.ok && V.rd.idle && V.rd.bonus && V.rd.congrats) { V.ok = true; V.ic = V.clips.idle; V.ic.play().catch(() => { V.wait = true; }); } })); v.addEventListener('error', () => { if (!v._retry) { v._retry = 1; setTimeout(() => v.load(), 400); } else V.err = true; }); V.clips[k] = v; if (k.indexOf('idle') === 0) v.addEventListener('ended', () => { if (V.cur === 'idle' && V.ic === v) H.nextIdle(); }); }
+      ['loadeddata', 'loadedmetadata'].forEach(ev => v.addEventListener(ev, () => { V.rd = V.rd || {}; V.rd[k] = 1; if (!V.ok && V.rd.idle && V.rd.bonus && V.rd.congrats) { V.ok = true; V.ic = V.clips.idle; V.ic.play().catch(() => { V.wait = true; }); } })); v.addEventListener('error', () => { if (!v._retry) { v._retry = 1; setTimeout(() => v.load(), 400); } else V.err = true; }); V.clips[k] = v; if (k === 'idle') { v.addEventListener('ended', () => { if (V.cur === 'idle' && V.ic === v) H.nextIdle(); }); IDX.forEach(n => { V.clips[n] = v; }); } }
   })();
   // idle family: rotate the idle loop with the dance / flying-kiss variants; free spins use the scatter dance
   V.seq = 0; const IDL = ['idle', 'idle', 'idle-dance', 'idle', 'idle-kiss'], IDF = ['idle-dscat', 'idle', 'idle-dscat', 'idle-dance'];
-  H.nextIdle = () => { const L = document.body.classList.contains('fs') ? IDF : IDL; let k = L[V.seq++ % L.length], c = V.clips[k]; if (!c || c.readyState < 2) c = V.clips.idle; if (V.ic) V.ic.pause(); V.ic = c; c.currentTime = 0; c.playbackRate = 1; c.play().catch(() => {}); };
+  // all four idle loops live in one video (idle-all.mp4: idle | dance | kiss | scatter dance, 73 frames each, keyframe at each start): fewer videos held in memory on phones
+  const ISEG = 73 / 24;
+  H.nextIdle = () => { const L = document.body.classList.contains('fs') ? IDF : IDL; const k = L[V.seq++ % L.length], c = V.clips.idle; if (!c) return; if (V.ic && V.ic !== c) V.ic.pause(); V.ic = c; V.iseg = Math.max(0, IDX.indexOf(k)); try { c.currentTime = V.iseg * ISEG; } catch (e) {} c.playbackRate = 1; c.play().catch(() => {}); };
   // play an action clip (bonus / congrats) once, then return to the idle loop. force = interrupt a clip that is already playing
   H.play = (name, rate, force) => { if (!H.videoOn() || (V.cur !== 'idle' && !force)) return false; if (V.cur !== 'idle') V.clips[V.cur].pause(); V.ic.pause();
     const c = V.clips[name]; c.currentTime = 0; c.playbackRate = rate || 1; c.onended = () => { V.cur = 'idle'; H.nextIdle(); }; V.cur = name; c.play().catch(() => { V.err = true; }); H.last = now(); return true; };
@@ -268,20 +279,31 @@
     if (f >= 60) { const q = P(.497, .9); return { done: true, x: q[0], y: q[1], s: 1.05 }; } // she pulls the paper down; the card goes with it and then merges into the win amount
     if (f < 21) { const [ex, ey] = P(.02, .53); return { x: ex, y: ey, s: 1.05, hide: 1 }; } // her hand is still reaching behind the wheel: no card yet
     let i = 0; while (i < PP.length - 2 && PP[i + 1][0] < f) i++; const A = PP[i], B = PP[i + 1], u = Math.max(0, Math.min(1, (f - A[0]) / (B[0] - A[0]))), [x, y] = P(A[1] + (B[1] - A[1]) * u, A[2] + (B[2] - A[2]) * u); return { x, y, s: 1.05 }; };
-  function videoHost(ctx, t) {
+  function videoHost(ctx, t) { const _h0 = performance.now(); videoHost0(ctx, t); WB._hostMs = (WB._hostMs || 0) * .95 + (performance.now() - _h0) * .05; }
+  function videoHost0(ctx, t) {
     const n = now(), el = V.cur === 'idle' ? V.ic : V.clips[V.cur];
+    if (V.cur === 'idle' && el && el === V.clips.idle && !el.seeking && el.currentTime >= (V.iseg + 1) * ISEG - .03) H.nextIdle(); // end of this idle segment: pick the next loop
     if (H.m !== 'idle' && H.dur && n - H.t0 > H.dur) H.m = 'idle';
     if (n > H.nextAmb) { H.nextAmb = n + 8000 + Math.random() * 9000; if (H.idleOk() && (!H.bubble || n - H.bt0 > H.bdur)) H.talk('amb'); }
     if (H.idleOk() && n - H.last > 14000) { H.last = n; H.say('Pindutin ang SPIN!', 1800); }
     if (el.readyState >= 2 && (el !== V.lastEl || el.currentTime !== V.lastT)) { V.lastEl = el; V.lastT = el.currentTime;
+      if (V.gk && V.gk.lost && !V.gk.bad && (V.gkRe | 0) < 3) { V.gkRe = (V.gkRe | 0) + 1; V.gk.cv.remove(); V.gk = undefined; } // context lost later (iOS under memory pressure): rebuild it, the per-pixel CPU key is much slower
       if (V.gk === undefined) V.gk = WB.lite === 2 ? null : WB.glKey(384, 512); // GPU key everywhere (iPhone too); glKey checks its first frames and the CPU key below takes over if the GPU gives empty frames
-      if (V.gk && !V.gk.lost && V.gk.draw(el, 0, V.cur === 'spin' ? .087 : 0)) V.gpu = true;
+      if (V.gk && !V.gk.lost && V.gk.draw(el, 0, V.cur === 'spin' ? .087 : 0)) { V.gpu = true; } // the keyed frame stays in the WebGL canvas, which is shown in its own layer (no copy back into the game canvas)
       else try { const c = V.cx; c.drawImage(el, 0, 0, 384, 512); const img = c.getImageData(0, 0, 384, 512), d = img.data;
         for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2], m = r > b ? r : b, gd = g - m; if (gd > 62) d[i + 3] = 0; else if (gd > 24) d[i + 3] = (62 - gd) / 38 * 255; if (gd > 0) d[i + 1] = m + (gd < 6 ? gd : 6); }
         { let op = 0; for (let j = 3; j < d.length; j += 4 * 997) if (d[j] > 200) { op = 1; break; } if (op) V.blank = 0; else if (++V.blank > 90) V.err = true; } // frames came out empty (some mobile browsers): fall back to the code-drawn host
         c.putImageData(img, 0, 0); if (V.cur === 'spin') c.clearRect(0, 0, 33, 512); } catch (e) { V.err = true; } }
-    ctx.drawImage(V.gpu && V.gk && !V.gk.lost ? V.gk.cv : V.cv, V.x0, V.y0, V.w, V.h);
+    const gl = !!(V.gpu && V.gk && !V.gk.lost); H.useLayer(gl);
+    if (!gl && ctx) ctx.drawImage(V.cv, V.x0, V.y0, V.w, V.h); // CPU key fallback: drawn into the game canvas as before
   }
+  // host layer: [game canvas: backdrop] < [WebGL canvas: keyed host video] < [front canvas: wheel + confetti], clipped to the 512x220 plate
+  H.tickLayer = t => { if (H._lon && H.videoOn()) videoHost(null, t); }; // host only (game frozen under a win overlay)
+  H.useLayer = on => { const cv = document.getElementById('cv');
+    if (on && !H.layer && cv) { const d = document.createElement('div'); d.id = 'hostL'; d.style.cssText = 'position:absolute;left:0;top:0;width:512px;height:220px;overflow:hidden;pointer-events:none'; cv.after(d);
+      const f = document.createElement('canvas'); f.style.cssText = 'position:absolute;left:0;top:0;width:512px;height:220px'; d.appendChild(f); H.layer = d; H.front = f; H.fx = f.getContext('2d'); }
+    if (!H.layer) return; if (on && V.gk && V.gk.cv.parentNode !== H.layer) { V.gk.cv.style.cssText = `position:absolute;left:${V.x0}px;top:${V.y0}px;width:${V.w}px;height:${V.h}px`; H.layer.insertBefore(V.gk.cv, H.front); }
+    if (H._lon !== on) { H._lon = on; H.layer.style.display = on ? 'block' : 'none'; } };
   WB.skin.plate.draw = function (ctx, st, t) {
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 512, 220); ctx.clip();
     if (WB.lite) { // lite: the beams, follow-spots and bulbs are drawn into a cached layer and refreshed about 7 times a second
@@ -289,7 +311,11 @@
       if (t - H._bdT > 140 || H._bdFs !== !!st.fs) { H._bdT = t; H._bdFs = !!st.fs; const bc = H._bd.getContext('2d'); bc.clearRect(0, 0, 512, 220); backdrop(bc, st, t); }
       ctx.drawImage(H._bd, 0, 0);
     } else backdrop(ctx, st, t);
-    if (H.videoOn()) videoHost(ctx, t); else person(ctx, t); wheel(ctx, st, t); confetti(ctx); /* speech bubble removed for now */
+    if (H.videoOn()) videoHost(ctx, t); else { person(ctx, t); H.useLayer(false); }
+    if (H._lon) { // host is on her own layer: wheel + confetti go on the front canvas above her
+      const f = H.front, cv = document.getElementById('cv'), dp = cv.width / 512, fw = Math.round(512 * dp), fh = Math.round(220 * dp); if (f.width !== fw || f.height !== fh) { f.width = fw; f.height = fh; }
+      const fx = H.fx; fx.setTransform(dp, 0, 0, dp, 0, 0); fx.clearRect(0, 0, 512, 220); wheel(fx, st, t); confetti(fx);
+    } else { wheel(ctx, st, t); confetti(ctx); } /* speech bubble removed for now */
     ctx.restore();
   };
 })(window);

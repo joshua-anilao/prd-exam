@@ -1,4 +1,4 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Wireframe</title><link rel="stylesheet" href="wf.css"></head><body>
 <header class="bar" id="bar"></header><div id="capture"></div>
-<script src="data/screens.js"></script><script src="wf.js"></script><script>WF.renderScreen()</script></body></html>
+<script src="data/screens.js"></script><script src="wf.js"></script><script>WF.renderScreen()</script><script id="fitphone">(function(){function f(){if(document.body.classList.contains('export'))return;var ph=document.querySelector('.phonewrap .phone');if(!ph)return;var z=Math.min(1.12,(window.innerWidth-20)/394);ph.style.zoom=z;}addEventListener('resize',f);f();})();</script></body></html>

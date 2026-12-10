@@ -49,5 +49,10 @@
 ;(function(){ if (typeof window === "undefined") return; const WB = window.WB = window.WB || {};
   // gold number atlas (all glyphs top-aligned on a 207px cell; comma tail hangs below)
   const GL = { '+': ['plus', 207], '-': ['minus', 207], '\u2212': ['minus', 207], '\u20b1': ['peso', 207], '.': ['period', 209], ',': ['comma', 238] }, GH = { 4: 204, 5: 204, 6: 204, 7: 204, 8: 204, 9: 204 };
+  // numSet: same look as numHTML, but on a count-up only the glyphs that changed get a new src (no new <img> nodes every frame)
+  WB.numSet = (el, str, h) => { const gs = []; for (const ch of String(str)) { if (/[0-9]/.test(ch)) gs.push([ch, ch, GH[ch] || 207]); else if (GL[ch]) gs.push([ch, GL[ch][0], GL[ch][1]]); }
+    const o = el._ng; if (!o || el.firstChild !== el._ng0 || o.length !== gs.length || el._nh !== h) { el.innerHTML = WB.numHTML(str, h); el._ng = gs; el._ng0 = el.firstChild; el._nh = h; return; }
+    for (let i = 0; i < gs.length; i++) if (gs[i][1] !== o[i][1]) { const im = el.children[i]; im.style.height = (h * gs[i][2] / 207).toFixed(1) + 'px'; im.src = 'assets/art/num/' + gs[i][1] + '.png'; im.alt = gs[i][0]; }
+    el._ng = gs; };
   WB.numHTML = (str, h) => { let o = ''; for (const ch of String(str)) { let k, H; if (/[0-9]/.test(ch)) { k = ch; H = GH[ch] || 207; } else if (GL[ch]) { k = GL[ch][0]; H = GL[ch][1]; } else continue; o += `<img class="ng" style="height:${(h * H / 207).toFixed(1)}px" src="assets/art/num/${k}.png" alt="${ch}">`; } return o; };
 })();

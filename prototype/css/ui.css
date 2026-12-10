@@ -534,3 +534,16 @@ html.lite body.art #buybtn::after{display:none!important}
 html.lite #spinvid{filter:none!important}
 html.lite *{text-shadow:none!important}
 html.lite #fsbar,html.lite #banner{box-shadow:none!important}
+
+/* iPhone/Android long press: no selection highlight, no image callout or drag (Josh, Dec 10); form fields in the Debug panel stay usable */
+*{-webkit-user-select:none;-webkit-touch-callout:none}
+img,canvas,video{-webkit-user-drag:none;user-drag:none}
+input,textarea,select{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+
+/* Debug button: gentle scale pulse so it reads as pressable (Josh, Dec 10); transform only, cheap to animate */
+@keyframes dbgpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+#dbgbtn{animation:dbgpulse 1.4s ease-in-out infinite;transform-origin:0 0}
+#dbgbtn:active{animation:none;transform:scale(.95)}
+/* Debug button lower left, under Turbo (Josh, Dec 10); pulses upward from its bottom-left corner; panel keeps room for it at the bottom */
+#dbgbtn{top:auto;bottom:4px;left:8px;transform-origin:0 100%}
+#dbg{padding-bottom:50px}

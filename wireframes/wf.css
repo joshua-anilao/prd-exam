@@ -86,3 +86,5 @@ body.export .phone{zoom:1.1}
 table.bt{border-collapse:collapse;flex:1;font-size:15px;line-height:1.3}
 table.bt th{background:#222;color:#fff;text-align:left;padding:6px 8px}table.bt td{border-bottom:1px solid #d5d8de;padding:6px 8px;vertical-align:top}
 .mkd{display:inline-block;min-width:24px;height:24px;border-radius:12px;background:#d6221f;color:#fff;text-align:center;line-height:24px;font-weight:700;font-size:14px}
+/* phone-friendly screen pages (Dec 10) */
+@media(max-width:760px){body:not(.export) .page{flex-direction:column;align-items:stretch;padding:8px;gap:10px}body:not(.export) .phonewrap{align-self:center}.bar{flex-wrap:wrap;gap:6px;padding:6px 8px}.bar h1{order:-1;flex:1 1 100%!important;font-size:14px;margin:0}.bar a{font-size:12px;padding:5px 8px}.panel{padding:8px 10px}.panel table{display:block;overflow-x:auto}}

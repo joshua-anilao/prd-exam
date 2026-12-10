@@ -3,7 +3,7 @@
   const WB = g.WB, $ = id => document.getElementById(id);
   const W = 512, H = 906, CELL = 94, GX = 21, GY = 236, R = 5, ROWS = 4;
   const cv = $('cv'), ctx = cv.getContext('2d'), stage = $('stage');
-  WB.lite = window.WBLITE || 0; const dpr = Math.min(window.devicePixelRatio || 1, WB.lite ? 1.5 : 2); cv.width = W * dpr; cv.height = H * dpr;
+  WB.lite = window.WBLITE || 0; const dpr = Math.min(window.devicePixelRatio || 1, (WB.lite || /[?&]dpr15=1/.test(location.search) || (function(k){try{return !!localStorage[k]}catch(e){return false}})('wb_dpr15')) ? 1.5 : 2); /* Debug test: 1.5x sharpness = 44 % fewer pixels to draw */ cv.width = W * dpr; cv.height = H * dpr;
   function fit() { const s = Math.min(innerWidth / W, innerHeight / H); WB.stageScale = s; stage.style.transform = `translate(-50%,-50%) scale(${s})`; }
   addEventListener('resize', fit); fit();
   const S = WB.state = { turbo: false, auto: 0, busy: false, balance: 1000, seed: (Date.now() % 100000) | 0, spinNo: 0, variant: 'A', force: null,
@@ -37,7 +37,7 @@
   WB.setBoard = grid => { board = grid.map((col, r) => col.map((c, y) => sprite(c.sym, c.gold, r, y))); };
   WB.setBoard([['A','S','P3','J'], ['Q','P1','P4','T'], ['K','W','W','A'], ['Q','P1','P4','T'], ['A','S','P3','J']].map(col => col.map(sym => ({ sym, gold: false })))); // opening layout copied from the reference screen: letters on the sides, scatters on reels 1 and 5, tall wild on reel 3
 
-  function bg(t) {
+  function bg(ctx, t) {
     const gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, S.inFS ? '#2a1c06' : '#120a2a'); gr.addColorStop(.5, S.inFS ? '#3a2608' : '#1b1244'); gr.addColorStop(1, S.inFS ? '#241604' : '#150c34'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
     ctx.globalAlpha = .12; ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = 14; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-20, 40 + i * 70); ctx.quadraticCurveTo(250, 140 + i * 40 + Math.sin(t / 900 + i) * 8, 540, 20 + i * 90); ctx.stroke(); } ctx.globalAlpha = 1;
   }
@@ -46,18 +46,37 @@
       ctx.fillStyle = `hsl(${30 + 12 * Math.sin(t / 140 + k)},100%,${55 + 8 * Math.sin(t / 90 + k)}%)`; ctx.beginPath(); ctx.moveTo(x - 6, y); ctx.quadraticCurveTo(x, y - h * 1.3, x + 6, y); ctx.quadraticCurveTo(x, y + 6, x - 6, y); ctx.fill(); ctx.fillStyle = '#e8dcb8'; ctx.fillRect(x - 4, y + 2, 8, 12); }
     ctx.globalAlpha = .18 + .06 * Math.sin(t / 200); ctx.fillStyle = '#ff9a2a'; ctx.fillRect(0, 0, W, 215); ctx.globalAlpha = 1;
   }
-  let _fn = 0, _fl = 0, _fa = 0, _fbad = 0;
+  let _fn = 0, _fl = 0, _fa = 0, _fbad = 0, _ld = 0, _dc = 0, _dps = 0; setInterval(() => { _dps = _dc; _dc = 0; }, 1000); const NOFREEZE = /[?&]nofreeze=1/.test(location.search) || (function(k){try{return !!localStorage[k]}catch(e){return false}})('wb_nofreeze');
+  // static layer: background, reel floor, reel interior and the reel frame art never move, so they are painted once into a cached canvas
+  // (repainted only when free spins switch the floor) and copied in with one draw per frame instead of 5 large draws
+  const stc = document.createElement('canvas'); stc.width = cv.width; stc.height = cv.height; const stx = stc.getContext('2d'); let stKey = '';
+  stc.id = 'cvs'; stc.style.cssText = 'position:absolute;left:0;top:0;width:512px;height:906px;pointer-events:none'; cv.before(stc); // shown as its own layer under the game canvas: no full-screen copy every frame
+  function staticLayer() { const k = (S.inFS ? 1 : 0) + '|' + (WB.art && WB.art.staticKey ? WB.art.staticKey() : '-');
+    if (k !== stKey) { stKey = k; stx.setTransform(dpr, 0, 0, dpr, 0, 0); stx.clearRect(0, 0, W, H); bg(stx, 0); if (WB.art && WB.art.reelStatic) WB.art.reelStatic(stx, GY, H, ROWS, CELL, GX, R); }
+  }
+  // memory-pressure guard (iPhone): if the cached static layer has been blanked, every cache is rebuilt on the next frame
+  WB.purgeCaches = () => { WB._purges = (WB._purges | 0) + 1; stKey = ''; for (const k in glowC) delete glowC[k]; WB.host && WB.host.purge && WB.host.purge(); WB.art && WB.art.purge && WB.art.purge(); };
+  stc.addEventListener('contextlost', () => { stKey = ''; }); stc.addEventListener('contextrestored', () => WB.purgeCaches());
+  // ?diag=1: small read-out for phone testing (fps, WebGL keys, cache rebuilds, videos) so a screenshot shows what failed
+  if (/[?&]diag=1/.test(location.search) || (function(k){try{return !!localStorage[k]}catch(e){return false}})('wb_diag')) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:2px;top:2px;z-index:99999;font:10px/1.25 monospace;color:#0f0;background:rgba(0,0,0,.65);padding:3px 5px;pointer-events:none;white-space:pre;max-width:96vw'; document.body.appendChild(d);
+    const gk = k => k === undefined ? '-' : !k ? 'none' : k.bad ? 'BAD' : k.lost ? 'LOST' : k.ok ? 'ok' : 'chk';
+    setInterval(() => { const V = WB.host && WB.host.v || {}, vs = (window.WBV && WBV.all || []).map(v => (v.paused ? 'p' : 'P') + v.readyState + (v.error ? 'E' : '')).join(' ');
+      d.textContent = `fps ${(1000 / (_fa || 16)).toFixed(0)} drawn ${_dps}  js ${(WB._jsMs || 0).toFixed(1)}ms (host ${(WB._hostMs || 0).toFixed(1)})  lite ${WB.lite | 0}  busy ${WB.fxBusy | 0}  cover ${WB.fullCover ? 1 : 0}\nhost ${V.gpu ? 'gpu' : 'cpu'} ${gk(V.gk)} re${V.gkRe | 0} err${V.err ? 1 : 0}  win ${gk(WB._wfxGK && WB._wfxGK())}  purges ${WB._purges | 0}\nvid ${vs}`; }, 500); }
+  setInterval(() => { if (!stKey || document.hidden) return; try { const a = stx.getImageData(4, 4, 1, 1).data[3], b = stx.getImageData(stc.width >> 1, stc.height - 6, 1, 1).data[3]; if (a === 0 || b === 0) WB.purgeCaches(); } catch (e) { WB.purgeCaches(); } }, 2000);
   // win glow behind a highlighted symbol: the same 26px shadow, rendered once per symbol instead of a live shadowBlur every frame (slow on phones)
   const glowC = {}; function glowSprite(sym, gold) { const k = sym + '|' + (gold ? 1 : 0); if (glowC[k]) return glowC[k]; const c = document.createElement('canvas'), S = 2; c.width = c.height = (CELL + 60) * S; const g = c.getContext('2d'); g.scale(S, S); g.shadowColor = 'rgba(255,220,100,.95)'; g.shadowBlur = 26 * S / dpr; WB.skin.drawSymbol(g, sym, 30, 30, CELL, gold, 0); return (glowC[k] = c); } WB._glowSprite = glowSprite;
   function frame(t) {
     const now = performance.now();
     // lite mode: draw every other frame (30 fps); auto-switch on when the measured frame time stays high (slow device)
-    { const dt = _fl ? now - _fl : 16; _fl = now; _fa += (Math.min(dt, 100) - _fa) * .05; if (!WB.lite && !/[?&]lite=0/.test(location.search) && ++_fn > 120) { if (_fa > 27) { if (++_fbad > 90) { WB.lite = 1; document.documentElement.classList.add('lite'); } } else _fbad = Math.max(0, _fbad - 2); }
-      if (WB.lite && (_fn++ & 1)) { requestAnimationFrame(frame); return; } }
+    { const dt = _fl ? now - _fl : 16; _fl = now; _fa += (Math.min(dt, 100) - _fa) * .05; /* no automatic switch to lite mid-game any more: on iPhone it tripped on the first-tap video load and then halved an already slow frame rate (Josh's iPhone 12 read lite 1, 33 fps). Lite stays for very weak devices (startup check) and ?lite=1 */
+      if ((WB.lite || WB.fxBusy) && now - _ld < 30) { requestAnimationFrame(frame); return; } _ld = now; _dc++; } // lite / under a win overlay: at most ~33 drawn frames a second, by time (never skip when the browser itself already runs slow) // fxBusy: a Big/Mega/Super overlay dims the game, so it is drawn at 30 fps underneath (the host clip is 24 fps, so she still moves the same)
+    const _js0 = performance.now();
+    if (WB.fullCover) { requestAnimationFrame(frame); return; } // a full screen clip covers the game: skip drawing it
+    if (WB.fxBusy && !NOFREEZE) { WB.host && WB.host.tickLayer && WB.host.tickLayer(t); requestAnimationFrame(frame); return; } // Big/Mega/Super overlay: the dimmed game stays as its last frame (no redraw); only the host keeps animating on her own layer
     for (let i = tweens.length - 1; i >= 0; i--) { const tw = tweens[i], p = Math.min(1, (now - tw.t0) / tw.dur), e = tw.fn(p); for (const k in tw.props) tw.obj[k] = tw.from[k] + (tw.props[k] - tw.from[k]) * e; if (p >= 1) { tweens.splice(i, 1); tw.res(); } }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    let sx = 0, sy = 0; if (shake > 0) { sx = (Math.random() - .5) * shake; sy = (Math.random() - .5) * shake; shake *= .9; if (shake < .3) shake = 0; } ctx.translate(sx, sy);
-    ctx.clearRect(-20, -20, W + 40, H + 40); bg(t);
+    let sx = 0, sy = 0; if (shake > 0) { sx = (Math.random() - .5) * shake; sy = (Math.random() - .5) * shake; shake *= .9; if (shake < .3) shake = 0; } ctx.translate(sx, sy); { const tr = sx || sy ? `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px)` : ''; for (const L of [WB.host && WB.host.layer, stc]) if (L && L._tr !== tr) { L._tr = tr; L.style.transform = tr; } } // host layer and background layer shake with the game
+    ctx.clearRect(-20, -20, W + 40, H + 40); staticLayer();
     S.plate.fs = S.inFS; WB.skin.plate.draw(ctx, S.plate, t);
     // reel area
     const artBg = WB.art && WB.art.reelBg(ctx, GY, H, ROWS, CELL, t, GX, R);
@@ -99,6 +118,7 @@
     for (const f of flyers) { const cx = f.x + CELL / 2, cy = f.y + CELL / 2; ctx.save(); ctx.translate(cx, cy); ctx.rotate(f.rot || 0); ctx.scale(f.s, f.s); ctx.translate(-cx, -cy); ctx.shadowColor = 'rgba(255,200,60,.95)'; ctx.shadowBlur = 30; WB.skin.drawSymbol(ctx, 'W', f.x, f.y, CELL, false, t); ctx.restore(); }
     for (let i = floaters.length - 1; i >= 0; i--) { const f = floaters[i]; f.y -= .6; if (--f.life <= 0) { floaters.splice(i, 1); continue; } ctx.globalAlpha = Math.min(1, f.life / 20); ctx.fillStyle = '#ffc83d'; ctx.strokeStyle = '#000'; ctx.lineWidth = 4; ctx.font = 'bold 26px system-ui'; ctx.textAlign = 'center'; ctx.strokeText(f.text, f.x, f.y); ctx.fillText(f.text, f.x, f.y); ctx.globalAlpha = 1; }
     if (cbanner) { ctx.globalAlpha = cbanner.a; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 400, W, 90); ctx.fillStyle = '#ffc83d'; ctx.font = 'bold 38px system-ui'; ctx.textAlign = 'center'; ctx.fillText(cbanner.text, W / 2, 455); ctx.globalAlpha = 1; }
+    WB._jsMs = (WB._jsMs || 0) * .95 + (performance.now() - _js0) * .05; // diag: script time of one drawn frame
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -118,7 +138,7 @@
   WB.impact = (x, y) => { const st = $('stage'); if (!st) return; [['#ffd45a', 0, 520, 2.6], ['#ffffff', 60, 420, 1.8]].forEach(([c, dl, du, to]) => { const r = document.createElement('div'); r.style.cssText = `position:absolute;left:${x - 50}px;top:${y - 50}px;width:100px;height:100px;border-radius:50%;box-sizing:border-box;border:4px solid ${c};box-shadow:0 0 16px 3px ${c};pointer-events:none;z-index:9;opacity:0`; st.appendChild(r);
     r.animate([{ transform: 'scale(.3)', opacity: .95 }, { transform: `scale(${to})`, opacity: 0 }], { duration: S.turbo ? du * .5 : du, delay: dl, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'both' }).finished.then(() => r.remove(), () => r.remove()); }); };
   // ambient: a small piece drifts down every second or two, over the whole stage
-  (function amb() { if (!document.hidden && !WB.lite && !($('splash') && $('splash').offsetParent)) WB.confetti(1, undefined, undefined, true); setTimeout(amb, 900 + Math.random() * 1800); })();
+  /* ambient falling confetti removed (Josh, Dec 10) */
   const burst = (x, y, c, n) => { for (let i = 0; i < n; i++) particles.push({ x, y, vx: (Math.random() - .5) * 9, vy: -Math.random() * 7, c, life: 20 + Math.random() * 25 }); };
   WB.showBanner = (text, ms) => { cbanner = { text, a: 0 }; return tween(cbanner, { a: 1 }, 200).then(() => sleep(ms)).then(() => tween(cbanner, { a: 0 }, 200)).then(() => { cbanner = null; }); };
   const toast = (txt, ms) => { const t = $('toast'); t.textContent = txt; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), ms || 1400); }; WB.toast = toast;
@@ -132,13 +152,19 @@
   const MSGS = ['WIN UP TO 1,024 WAYS!', 'THE MULTIPLIER GROWS WITH EVERY WIN!', 'GOLD FRAMED SYMBOLS TURN WILD!', 'GOLD FRAMES ON REEL 3 IN EVERY FREE SPIN!'];
   let mi = 0, mqToken = 0; const bt = $('btxt'); const wait = ms => new Promise(r => setTimeout(r, ms));
   // Ticker (matches reference video): long text starts left-aligned, holds, scrolls left and out; short text is centred and held; blank gap between messages.
+  // Sturdier for iPhone Safari (Dec 10): wait for the banner font before measuring, fade each message's own span (not the shared box),
+  // treat text within 24 px of the box width as long (Safari draws this font a little wider), and only move to the next message
+  // once one has been shown in full, so a win that interrupts the ticker never skips a message.
+  const fontsReady = document.fonts && document.fonts.load ? document.fonts.load('800 19px WBMont').catch(() => {}) : Promise.resolve();
   async function runTicker(tok) {
+    await fontsReady; if (tok !== mqToken) return;
     while (tok === mqToken) {
-      const msg = MSGS[mi++ % MSGS.length]; bt.style.opacity = 1; bt.innerHTML = ''; const sp = document.createElement('span'); sp.className = 'mqi'; sp.textContent = msg; bt.appendChild(sp);
+      const msg = MSGS[mi % MSGS.length]; bt.style.transition = ''; bt.style.opacity = 1; bt.innerHTML = ''; const sp = document.createElement('span'); sp.className = 'mqi'; sp.style.opacity = 0; sp.textContent = msg; bt.appendChild(sp);
       await new Promise(r => requestAnimationFrame(r)); if (tok !== mqToken) return;
       const ww = bt.clientWidth, tw = sp.offsetWidth;
-      if (tw <= ww) { sp.style.left = ((ww - tw) / 2) + 'px'; await wait(2800); if (tok !== mqToken) return; bt.style.transition = 'opacity .3s'; bt.style.opacity = 0; await wait(350); bt.style.transition = ''; }
-      else { sp.style.left = '0px'; await wait(900); if (tok !== mqToken) return; const dist = tw + 4, dur = dist / 75; sp.style.transition = `transform ${dur}s linear`; sp.style.transform = `translateX(-${dist}px)`; await wait(dur * 1000 + 100); }
+      if (tw <= ww - 24) { sp.style.left = '0px'; sp.style.right = '0px'; sp.style.justifyContent = 'center'; sp.style.transition = 'opacity .25s'; void sp.offsetWidth; sp.style.opacity = 1; await wait(3000); if (tok !== mqToken) return; sp.style.opacity = 0; await wait(350); }
+      else { sp.style.left = '0px'; sp.style.opacity = 1; await wait(900); if (tok !== mqToken) return; const dist = tw + 4, dur = dist / 75; sp.style.transition = `transform ${dur}s linear`; void sp.offsetWidth; sp.style.transform = `translateX(-${dist}px)`; await wait(dur * 1000 + 100); }
+      if (tok !== mqToken) return; mi++;
       await wait(500);
     }
   }
@@ -191,9 +217,11 @@
   // Step win sequence: money pops at the centre (gold) -> multiplier (if > x1) flies in and the value counts up -> value flies into the banner, which then shows the running total.
   // Durations are written for normal speed; sleep() and D() shorten them in turbo.
   const D = ms => S.turbo ? ms * .45 : ms;
+  // safety net: outside a win sequence the win amount and multiplier card must never be on screen
+  let inWin = false; setInterval(() => { if (inWin) return; const wp = $('winpop'), ch = $('multchip'); if (wp && wp.style.visibility !== 'hidden' && wp.innerHTML) { wp.getAnimations().forEach(a => a.cancel()); wp.style.opacity = 0; wp.style.visibility = 'hidden'; wp.innerHTML = ''; wp._s = ''; } if (ch && ch.style.display !== 'none' && ch.style.display) { ch.getAnimations().forEach(a => a.cancel()); ch.style.display = 'none'; } }, 1000);
   async function winSequence(baseMoney, finalMoney, mult, accTotal) {
-    const el = $('winpop'), chip = $('multchip'), show = x => { const s = cur + fmt(x); if (el._s !== s) { el._s = s; el.innerHTML = WB.numHTML(s, Math.min(96, Math.floor(430 / (s.length * .8)))); } }, BOUNCE = 'cubic-bezier(.2,1.5,.35,1)', CX = 256, CY = 429, BY = 678;
-    show(baseMoney); el.style.opacity = 1;
+    const el = $('winpop'), chip = $('multchip'), show = x => { const s = cur + fmt(x); if (el._s !== s) { el._s = s; WB.numSet(el, s, Math.min(96, Math.floor(430 / (s.length * .8)))); } }, BOUNCE = 'cubic-bezier(.2,1.5,.35,1)', CX = 256, CY = 429, BY = 678;
+    inWin = true; el.style.visibility = 'visible'; show(baseMoney); el.style.opacity = 1;
     burst(CX, CY, '#ffd24a', 16); shake = Math.max(shake, 4); WB.sfx.reveal && WB.sfx.reveal(); WB.sfx.cheer && WB.sfx.cheer();
     el.animate([{ transform: 'translate(-50%,-50%) scale(.15) rotate(-5deg)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.3) rotate(2deg)', opacity: 1, offset: .6 }, { transform: 'translate(-50%,-50%) scale(1) rotate(0deg)', opacity: 1 }], { duration: D(340), easing: 'ease-out', fill: 'forwards' });
     await sleep(340 + 300);                                       // pop in, then a comfortable hold so the amount can be read
@@ -238,7 +266,7 @@
     const dur = D(420), t1 = performance.now(), trail = setInterval(() => { const p = Math.min(1, (performance.now() - t1) / dur); burst(CX + (Math.random() - .5) * 40, CY + (BY - CY) * p * p, '#ffe08a', 3); }, 45);
     const fl = el.animate([{ transform: 'translate(-50%,-50%) scale(1.15)', opacity: 1 }, { transform: 'translate(-50%,-50%) translate(0px,-18px) scale(1.3)', opacity: 1, offset: .15 }, { transform: 'translate(-50%,-50%) translate(0px,249px) scale(.5)', opacity: .9 }], { duration: dur, easing: 'cubic-bezier(.55,0,.85,.45)', fill: 'forwards' });
     await fl.finished.catch(() => {}); clearInterval(trail);
-    el.style.opacity = 0; el.classList.remove('boost'); el.getAnimations().forEach(a => a.cancel());
+    el.style.opacity = 0; el.classList.remove('boost'); el.getAnimations().forEach(a => a.cancel()); inWin = false; el.style.visibility = 'hidden'; el.innerHTML = ''; el._s = ''; // empty it too: some Android GPUs kept showing the old layer after opacity 0
     bannerWin(accTotal, false); hud(); burst(CX, BY, '#ffd24a', 16); WB.sfx.landed && WB.sfx.landed();
     const bs = $('bshine'); bs.classList.remove('go'); void bs.offsetWidth; bs.classList.add('go'); bt.classList.remove('pop'); void bt.offsetWidth; bt.classList.add('pop');
     $('banner').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: D(300), easing: BOUNCE });
@@ -314,7 +342,7 @@
     if (S.busy) { S.stopReq = true; return; }
     if (S.balance < bet() && !S.force) { toast('Insufficient balance'); S.auto = 0; hud(); return; }
     const cost = (S.force && S.force.buy) ? r2(bet() * WB.cfg.featureBuy.costX) : bet();
-    { const wp = $('winpop'), ch = $('multchip'); wp.getAnimations().forEach(a => a.cancel()); wp.style.opacity = 0; wp.classList.remove('boost'); ch.getAnimations().forEach(a => a.cancel()); ch.style.display = 'none'; } // clear any win text left from the last spin
+    inWin = false; { const wp = $('winpop'), ch = $('multchip'); wp.getAnimations().forEach(a => a.cancel()); wp.style.opacity = 0; wp.classList.remove('boost'); wp.style.visibility = 'hidden'; wp.innerHTML = ''; wp._s = ''; ch.getAnimations().forEach(a => a.cancel()); ch.style.display = 'none'; } // clear any win text left from the last spin
     S.busy = true; S.balance = r2(S.balance - cost); S.runWin = 0; S.spinNo++; WB.betSuck(); resumeTicker(); WB.host && WB.host.talk('spin', .22); hud();
     const opts = {}, fo = S.force; if (fo) { opts.forceGrid = fo.grid && fo.grid(); if (fo.retrig) opts.forceRetrig = fo.retrig(); S.force = null; }
     const round = fo && fo.round ? fo.round() : WB.playRound(WB.cfg, WB.rng, opts); S.lastRound = round; const b = bet();

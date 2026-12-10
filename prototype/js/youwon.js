@@ -39,7 +39,7 @@
   }
   const label = v => { const s = WB.fmt(v); return s.indexOf('₱') >= 0 ? s : '₱' + s; };
   function draw(v) {
-    amt.innerHTML = WB.numHTML ? WB.numHTML(label(v), NUM_H) : `<span style="font:900 ${NUM_H}px system-ui;color:#ffe08a">${label(v)}</span>`;
+    if (WB.numSet) WB.numSet(amt, label(v), NUM_H); else amt.innerHTML = `<span style="font:900 ${NUM_H}px system-ui;color:#ffe08a">${label(v)}</span>`;
     const w = amt.offsetWidth, max = root.clientWidth * PLAQUE_W; amt.style.setProperty('--s', w > max ? (max / w).toFixed(3) : 1);
   }
   // coin/confetti burst from the plaque, using the win fx sprites
@@ -64,7 +64,7 @@
       if (!root) build();
       const turbo = WB.state && WB.state.turbo, skip = { v: false };
       if (WB.sfx && WB.sfx.big) WB.sfx.big();
-      root.className = ''; root.style.display = 'block'; root.style.opacity = 1; draw(0);
+      root.className = ''; root.style.display = 'block'; root.style.opacity = 1; WB.fullCover = 1; draw(0);
       if (!useImg) { try { vid.currentTime = 0; vid.play().catch(() => {}); } catch (e) {} }
       void root.offsetWidth; root.className = 'go';                      // 1. flash + art zoom-in
       let ready = false; root.onclick = () => { if (!ready) { skip.v = true; return; } close(); };
@@ -75,7 +75,7 @@
       draw(money); root.className = 'go num done';              // 4. bump + coin burst + TAP TO COLLECT
       ready = true; setTimeout(() => { if (root.style.display === 'block') close(); }, turbo ? 1200 : 2800);   // closes by itself
       function close() { if (WB.fsEndEarly) { const f = WB.fsEndEarly; WB.fsEndEarly = null; f(); } root.onclick = null; root.style.transition = 'opacity .5s'; root.style.opacity = 0;
-        setTimeout(() => { root.style.display = 'none'; root.style.transition = ''; root.className = ''; try { vid.pause(); } catch (e) {} res(); }, 520); }
+        setTimeout(() => { root.style.display = 'none'; root.style.transition = ''; root.className = ''; try { vid.pause(); } catch (e) {} WB.fullCover = 0; res(); }, 520); }
     });
   };
   // ---- Free Spins intro ("CONGRATS / FREE GAME / <n> / FREE SPIN"), replaces WB.screens.fsIntro ----
@@ -109,13 +109,13 @@
       if (!fr) buildFs();
       const S = WB.state || {}, turbo = S.turbo;
       if (WB.sfx && WB.sfx.fs) WB.sfx.fs();
-      fr.className = ''; fr.style.display = 'block'; fr.style.opacity = 1;
+      fr.className = ''; fr.style.display = 'block'; fr.style.opacity = 1; WB.fullCover = 1;
       fcnt.innerHTML = WB.numHTML ? WB.numHTML(String(n), FS_H) : `<span style="font:900 ${FS_H}px system-ui;color:#ffe08a">${n}</span>`;
       if (!fUseImg) { try { fv.currentTime = 0; fv.play().catch(() => {}); } catch (e) {} }
       void fr.offsetWidth; fr.className = 'go';                           // 1. flash + art zoom-in (text is in the art)
       let ready = false, closed = false;
       const close = () => { if (closed) return; closed = true; if (WB.fsStartEarly) { const f = WB.fsStartEarly; WB.fsStartEarly = null; f(); } fr.onclick = null; fr.style.transition = 'opacity .5s'; fr.style.opacity = 0;
-        setTimeout(() => { fr.style.display = 'none'; fr.style.transition = ''; fr.className = ''; try { fv.pause(); } catch (e) {} res(); }, 520); };
+        setTimeout(() => { fr.style.display = 'none'; fr.style.transition = ''; fr.className = ''; try { fv.pause(); } catch (e) {} WB.fullCover = 0; res(); }, 520); };
       fr.onclick = () => { if (ready) close(); };
       await wait(turbo ? 120 : 280);
       fr.className = 'go num';                                            // 2. count slams onto the empty glow
